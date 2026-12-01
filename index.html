@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>三源热泵（TRNSYS）科研级文献精读与证据审计工作台 v4.0</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🔬 三源热泵（TRNSYS）文献精读与证据审计工作台 <span class="pill-ver">v4.0 扩容·AI写作版</span></h1>
+    <p>IndexedDB 大容量存储 · 30+文献分组不卡顿 · 一键生成 Word 综述与 AI 写作 Prompt</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="openEditor(null, 'full')">＋ 新增精读卡</button>
+    <button class="btn btn-purple" onclick="openBatchImportModal()">📥 批量导入 AI 解析 JSON</button>
+    <button class="btn btn-glass" onclick="exportJSON()">⬇ 备份</button>
+    <label class="btn btn-glass" style="cursor:pointer;">
+      ⬆ 恢复
+      <input type="file" accept=".json" style="display:none" onchange="importJSONFile(event)" />
+    </label>
+    <button class="btn btn-glass" id="themeToggleBtn" onclick="toggleTheme()" title="切换浅色/暗色主题">🌙 暗色</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="toolbar">
+    <div class="search-row">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 全库检索（中文译题、英文原题、Type号、Fig.2页码、Claim主张、章节关联...）" oninput="debouncedRender()" />
+      <select id="categoryFilter" class="filter-select" onchange="resetPageAndRender()">
+        <option value="ALL">全部期刊</option>
+        <option value="SCI">SCI 期刊</option>
+        <option value="CN">中文核心</option>
+      </select>
+      <select id="statusFilter" class="filter-select" onchange="resetPageAndRender()">
+        <option value="ALL">全部状态</option>
+        <option value="DONE">✓ 已深度审计</option>
+        <option value="TODO">⏳ 待补充</option>
+      </select>
+      <select id="groupByFilter" class="filter-select" onchange="resetPageAndRender()">
+        <option value="NONE">不分组（默认）</option>
+        <option value="CHAPTER">按论文章节分组</option>
+        <option value="STATUS">按精读状态分组</option>
+        <option value="CATEGORY">按期刊级别分组</option>
+      </select>
+      <button class="btn btn-outline btn-sm" id="compactToggleBtn" onclick="toggleCompactMode()" title="文献多时开启紧凑模式">☰ 紧凑视图</button>
+      <div class="view-tabs">
+        <button class="view-tab active" id="tabCard" onclick="switchView('card')">🗂 卡片</button>
+        <button class="view-tab" id="tabMatrix" onclick="switchView('matrix')">📊 矩阵</button>
+        <button class="view-tab" id="tabEvidence" onclick="switchView('evidence')">🧾 证据库</button>
+      </div>
+    </div>
+    <div class="tag-bar" id="tagBar"></div>
+  </div>
+
+  <div class="synthesis-bar">
+    <span id="selectedCountText">💡 勾选文献后，可一键生成 Word 综述素材或 AI 辅助写作 Prompt。</span>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" onclick="selectAllVisible()">全选当前</button>
+      <button class="btn btn-outline btn-sm" onclick="clearSelection()">清空</button>
+      <button class="btn btn-teal btn-sm" onclick="openSynthesisModal()">✍️ 综述导出 & AI 写作助手</button>
+    </div>
+  </div>
+
+  <div id="mainContent"></div>
+</div>
+
+<!-- 文献详情 / 9步精读弹窗 -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle">📖 文献科研级深度精读与证据审计</h2>
+        <div class="modal-header-sub">快捷键：Ctrl+S 保存 · Esc 关闭弹窗</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span class="draft-badge hidden" id="draftSavedBadge">✓ 草稿已自动暂存</span>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" id="btnModeFull" onclick="setAuditMode('full')">📖 完整深度精读</button>
+          <button type="button" class="mode-btn" id="btnModeQuick" onclick="setAuditMode('quick')">⚡ 一页结论卡</button>
+        </div>
+        <button type="button" class="btn btn-glass btn-sm" onclick="closeModal('editorModal')">✕ 关闭</button>
+      </div>
+    </div>
+
+    <div class="step-nav" id="stepNavBar">
+      <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">快速跳转：</span>
+      <a href="#sec-step1">Step 1 身份与章节</a>
+      <a href="#sec-step2">Step 2-3 故事与结论</a>
+      <a href="#sec-step4">Step 4 TRNSYS复现</a>
+      <a href="#sec-step5">Step 5 证据卡</a>
+      <a href="#sec-step6">Step 6-7 图表与机制</a>
+      <a href="#sec-step8">Step 8 审稿人</a>
+      <a href="#sec-step9">Step 9 科研复用</a>
+    </div>
+
+    <div class="modal-body" id="modalBodyScroll">
+      <input type="hidden" id="editId" />
+      <div id="quickCardContainer" class="hidden"></div>
+
+      <div id="fullEditorContainer">
+        <!-- Step 1 -->
+        <div class="audit-box" id="sec-step1" style="background:var(--surface-muted);">
+          <h3>Step 1｜文献身份识别与论文章节关联</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>中文标题 / 组会通俗译题*</label>
+              <input type="text" id="f_titleZh" oninput="markDraftDirty()" placeholder="如：多热源耦合洗浴热水系统优化研究" />
+            </div>
+            <div class="field-group">
+              <label>英文原标题（写论文引用用）</label>
+              <input type="text" id="f_titleEn" oninput="markDraftDirty()" placeholder="Original English Title" />
+            </div>
+          </div>
+          <div class="three-col">
+            <div class="field-group">
+              <label>作者与单位</label>
+              <input type="text" id="f_authors" oninput="markDraftDirty()" />
+            </div>
+            <div class="field-group">
+              <label>期刊名称与分区</label>
+              <input type="text" id="f_journal" oninput="markDraftDirty()" />
+            </div>
+            <div class="field-group">
+              <label>年份 & DOI</label>
+              <input type="text" id="f_yearDoi" oninput="markDraftDirty()" />
+            </div>
+          </div>
+          <div class="three-col">
+            <div class="field-group">
+              <label>类型 / 状态 / 星级</label>
+              <div style="display:flex; gap:6px;">
+                <select id="f_category" onchange="markDraftDirty()">
+                  <option value="SCI">SCI期刊</option>
+                  <option value="CN">中文核心</option>
+                </select>
+                <select id="f_status" onchange="markDraftDirty()">
+                  <option value="DONE">已深度审计</option>
+                  <option value="TODO">待补充精读</option>
+                </select>
+                <select id="f_stars" onchange="markDraftDirty()">
+                  <option value="★★★★★">★★★★★</option>
+                  <option value="★★★★☆">★★★★☆</option>
+                  <option value="★★★☆☆">★★★☆☆</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>📌 关联我未来论文的章节</label>
+              <select id="f_chapterRef" onchange="markDraftDirty()"></select>
+            </div>
+            <div class="field-group">
+              <label>检索标签锚点（空格分隔）</label>
+              <input type="text" id="f_tags" oninput="markDraftDirty()" placeholder="#场景_建筑供暖 #余热_排风回收" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label>【一句话论文定位】（对象 + 方法 + 问题 + 结果）</label>
+            <input type="text" id="f_oneLiner" oninput="markDraftDirty()" />
+          </div>
+        </div>
+
+        <!-- Step 2 & 3 -->
+        <div class="audit-box yellow" id="sec-step2">
+          <h3>🟡 Step 2–3｜研究故事重构：问题、Gap 与核心结论</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>1. 研究问题（Scientific Question）</label>
+              <textarea id="f_s1" oninput="markDraftDirty()"></textarea>
+            </div>
+            <div class="field-group">
+              <label>2. Research Gap（前人做到哪？缺口在哪？）</label>
+              <textarea id="f_s2" oninput="markDraftDirty()"></textarea>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>6. 核心结论（必须绑定“结论 + 证据 + 原文定位”）</label>
+            <textarea id="f_s6" oninput="markDraftDirty()"></textarea>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="audit-box green" id="sec-step4">
+          <h3>🟢 Step 4｜方法学拆解与 TRNSYS 复现审计</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>3a. 系统拓扑与解耦架构</label>
+              <textarea id="f_s3a" oninput="markDraftDirty()"></textarea>
+            </div>
+            <div class="field-group">
+              <label>3b. TRNSYS 组件(Type号)、简化假设与验证误差</label>
+              <textarea id="f_s3b" oninput="markDraftDirty()"></textarea>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field-group">
+              <label>3c. 控制策略与优化算法</label>
+              <textarea id="f_s3c" oninput="markDraftDirty()"></textarea>
+            </div>
+            <div class="field-group">
+              <label>⚠️ 复现缺失项审计</label>
+              <textarea id="f_missingInfo" oninput="markDraftDirty()"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="audit-box blue" id="sec-step5">
+          <h3>
+            <span>🔵 Step 5｜Claim–Evidence–Location 证据追溯卡</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="addEvidenceCard()">＋ 添加一条证据卡</button>
+          </h3>
+          <div id="evidenceListContainer"></div>
+        </div>
+
+        <!-- Step 6 & 7 -->
+        <div class="audit-box blue" id="sec-step6">
+          <h3>📊 Step 6–7｜关键图表精读 与 四层来源标签机制解释</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>关键图表精读（必留 3 张图及原因）</label>
+              <textarea id="f_figAudit" oninput="markDraftDirty()"></textarea>
+            </div>
+            <div class="field-group">
+              <label>系统流程图 / 结果图截图（自动压缩至 &lt;200KB）</label>
+              <input type="file" accept="image/*" onchange="handleImageUpload(event)" />
+              <div class="img-preview-box" id="imgPreviewBox"></div>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>
+              <span>5. 机制分析（四层来源标签隔离）：</span>
+              <span class="layer-chips">
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[原文事实] ')">＋[原文事实]</button>
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[作者解释] ')">＋[作者解释]</button>
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[AI推断] ')">＋[AI推断]</button>
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[待验证假说] ')">＋[待验证假说]</button>
+              </span>
+            </label>
+            <textarea id="f_s5" style="min-height:85px;" oninput="markDraftDirty()"></textarea>
+          </div>
+        </div>
+
+        <!-- Step 8 -->
+        <div class="audit-box red" id="sec-step8">
+          <h3>🔴 Step 8｜Reviewer Mode：审稿人视角的批判性审读</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>7. 局限性审计</label>
+              <textarea id="f_s7" oninput="markDraftDirty()"></textarea>
+            </div>
+            <div class="field-group">
+              <label>审稿人 3 问</label>
+              <textarea id="f_reviewer3" oninput="markDraftDirty()"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 9 -->
+        <div class="audit-box purple" id="sec-step9">
+          <h3>🟣 Step 9｜科研复用</h3>
+          <div class="field-group">
+            <label>8. 可复用清单（观点 / TRNSYS组件 / 课题切入点）</label>
+            <textarea id="f_s8" style="min-height:80px;" oninput="markDraftDirty()"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-rose btn-sm" id="deleteBtn" onclick="deletePaper()">🗑 删除</button>
+        <button type="button" class="btn btn-teal btn-sm" onclick="exportSingleMarkdown()">📄 导出 Markdown</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyOnePageText()">📋 复制结论卡</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editorModal')">关闭</button>
+        <button type="button" class="btn btn-primary" id="saveBtn" onclick="savePaper()">💾 保存 (Ctrl+S)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 批量导入 AI 解析 JSON 弹窗 -->
+<div class="modal-backdrop" id="batchImportModal">
+  <div class="modal-panel" style="max-width:820px;">
+    <div class="modal-header">
+      <h2>📥 批量导入 AI 解析的 JSON 文献卡片</h2>
+      <button type="button" class="btn btn-glass btn-sm" onclick="closeModal('batchImportModal')">✕ 关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="ops-one-liner" style="margin-bottom:14px; font-size:13px;">
+        💡 <strong>新手工作流</strong>：点下方「复制 AI 精读提示词」→ 连同论文 PDF 发给 AI → 把 AI 输出的 JSON 粘贴到下方文本框 → 点击「增量合并导入」（不会覆盖你已有的笔记）。
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-purple btn-sm" onclick="copyAIPrompt()">📋 复制 AI 精读提示词 (含 JSON 模板)</button>
+      </div>
+      <textarea id="batchJsonInput" class="output-box" style="min-height:260px;" placeholder='在此粘贴单个 JSON 对象 {...} 或 JSON 数组 [{...}, {...}]'></textarea>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:12px; color:var(--text-muted);">自动按 ID 或英文标题去重，安全增量合并</span>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('batchImportModal')">取消</button>
+        <button type="button" class="btn btn-primary" onclick="executeBatchImport()">✅ 增量合并导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 综述导出 & AI 写作助手弹窗 -->
+<div class="modal-backdrop" id="synthesisModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2>✍️ Word 论文综述素材 & AI 辅助写作生成器</h2>
+      <button type="button" class="btn btn-glass btn-sm" onclick="closeModal('synthesisModal')">✕ 关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="generateSynthesis('review')">模式A：研究现状与Gap综述</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('chapter')">模式B：按论文章节组织素材</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('trnsys')">模式C：TRNSYS建模与复现对照</button>
+        <button type="button" class="btn btn-purple btn-sm" onclick="generateSynthesis('ai_prompt')">🤖 模式D：生成 AI 辅助写作 Prompt</button>
+      </div>
+      <textarea id="synthesisOutput" class="output-box" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:12px; color:var(--text-muted);">支持直接复制到 Word，或把模式D发给 AI 帮你润色成学术段落</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="downloadWordDoc()">📄 下载 Word 文档 (.doc)</button>
+        <button type="button" class="btn btn-teal" onclick="copySynthesis()">📋 一键复制到剪贴板</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
