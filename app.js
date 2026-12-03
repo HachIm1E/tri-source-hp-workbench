@@ -244,7 +244,6 @@ function getFilteredPapers() {
       p.authors,
       p.journal,
       p.yearDoi,
-      p.chapterRef,
       p.tags,
       p.oneLiner,
       p.s1,
@@ -401,8 +400,7 @@ function renderCardView(container, filtered) {
   const groups = {};
   filtered.forEach((p) => {
     let key = '未分类';
-    if (groupBy === 'CHAPTER') key = p.chapterRef || '未指定章节';
-    else if (groupBy === 'STATUS') key = p.status === 'DONE' ? '✓ 已深度审计' : '⏳ 待补充精读';
+    if (groupBy === 'STATUS') key = p.status === 'DONE' ? '✓ 已深度审计' : '⏳ 待补充精读';
     else if (groupBy === 'CATEGORY') key = p.category === 'SCI' ? 'SCI 国际期刊' : '中文核心期刊';
 
     if (!groups[key]) groups[key] = [];
@@ -444,7 +442,23 @@ function toggleGroupCollapse(groupName) {
 
 function buildPaperCardHTML(p, q) {
   const isSelected = selectedIds.has(p.id);
-  const evCount = (p.evidences && p.evidences.length) || 0;
+  const evList = p.evidences || [];
+  const evCount = evList.length;
+  const strongCount = evList.filter((e) => (e.strength || '').includes('强')).length;
+
+  const evBadgeText =
+    evCount === 0
+      ? '🧾 待补证据'
+      : strongCount > 0
+      ? `🧾 ${evCount}条证据 (${strongCount}强)`
+      : `🧾 ${evCount}条证据`;
+
+  const evTooltip =
+    evCount === 0
+      ? '暂无证据卡，点击直达 Step 5 添加原文证据锚点'
+      : '点击直达 Step 5 证据追溯卡：\n' +
+        evList.map((e, i) => `#${i + 1} ${e.claim || ''} (${e.location || '未标页码'})`).join('\n');
+
   const tagsArr = (p.tags || '').split(/\s+/).filter(Boolean);
 
   return `
@@ -454,8 +468,7 @@ function buildPaperCardHTML(p, q) {
           <div class="badges">
             <span class="badge ${p.category === 'SCI' ? 'badge-sci' : 'badge-cn'}">${p.category === 'SCI' ? 'SCI' : '中文核心'}</span>
             <span class="badge ${p.status === 'DONE' ? 'badge-done' : 'badge-todo'}">${p.status === 'DONE' ? '✓ 已审计' : '⏳ 待补充'}</span>
-            <span class="badge badge-ev">🧾 证据 ${evCount}</span>
-            ${p.chapterRef && p.chapterRef !== '未指定章节' ? `<span class="badge badge-chap">${escapeHtml(p.chapterRef.split(' ')[0])}</span>` : ''}
+            <span class="badge ${evCount > 0 ? 'badge-ev' : 'badge-ev-empty'}" title="${escapeHtml(evTooltip)}" onclick="openEditorToStep('${escapeHtml(p.id)}', 'sec-step5')">${evBadgeText}</span>
           </div>
           <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; color:var(--text-secondary); font-weight:600;">
             <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleSelectPaper('${escapeHtml(p.id)}', this.checked)" />
@@ -469,7 +482,7 @@ function buildPaperCardHTML(p, q) {
         </div>
 
         <div class="card-meta">
-          ${highlightText(p.authors || '', q)} · <strong>${highlightText(p.journal || '', q)}</strong> (${highlightText(p.yearDoi || '', q)}) · ${escapeHtml(p.stars || '')}
+          ${highlightText(p.authors || '', q)} · <strong>${highlightText(p.journal || '', q)}</strong> (${highlightText(p.yearDoi || '', q)})
         </div>
 
         <div class="card-one-liner">
@@ -477,7 +490,7 @@ function buildPaperCardHTML(p, q) {
         </div>
 
         <div class="card-snippets">
-          <div class="snippet-row"><strong>🟢 TRNSYS与拓扑：</strong>${highlightText(p.s3b || p.s3a || '未填写', q)}</div>
+          <div class="snippet-row"><strong>🟢 方法与拓扑：</strong>${highlightText(p.s3b || p.s3a || '未填写', q)}</div>
           <div class="snippet-row"><strong>🟡 核心结论：</strong>${highlightText(p.s6 || '未填写', q)}</div>
         </div>
 
@@ -487,7 +500,7 @@ function buildPaperCardHTML(p, q) {
       </div>
 
       <div class="card-footer">
-        <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(p.chapterRef || '未指定章节')}</span>
+        <span style="font-size:12px; color:var(--amber); letter-spacing:1px;">${escapeHtml(p.stars || '')}</span>
         <div style="display:flex; gap:6px;">
           <button class="btn btn-outline btn-sm" onclick="openEditor('${escapeHtml(p.id)}', 'quick')">⚡ 结论卡</button>
           <button class="btn btn-primary btn-sm" onclick="openEditor('${escapeHtml(p.id)}', 'full')">📖 精读编辑</button>
@@ -514,7 +527,7 @@ function renderMatrixView(container, filtered) {
             <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${highlightText(p.journal || '', q)} · ${highlightText(p.yearDoi || '', q)}</div>
             <div style="margin-top:5px;">
               <span class="badge ${p.category === 'SCI' ? 'badge-sci' : 'badge-cn'}">${escapeHtml(p.category)}</span>
-              <span class="badge badge-chap">${escapeHtml(p.chapterRef || '未指定')}</span>
+              <span class="badge ${p.status === 'DONE' ? 'badge-done' : 'badge-todo'}">${p.status === 'DONE' ? '✓ 已审计' : '⏳ 待补充'}</span>
             </div>
           </td>
           <td>${highlightText(p.s3a || '—', q)}</td>
@@ -533,9 +546,9 @@ function renderMatrixView(container, filtered) {
         <thead>
           <tr>
             <th>选</th>
-            <th>文献与章节归属</th>
-            <th>系统拓扑与解耦架构 (3a)</th>
-            <th>TRNSYS组件与验证误差 (3b)</th>
+            <th>文献基本信息</th>
+            <th>系统拓扑与架构 (3a)</th>
+            <th>核心组件/算法与验证误差 (3b)</th>
             <th>控制策略与优化算法 (3c)</th>
             <th>绑定证据的核心结论 (6)</th>
             <th>复现缺失与局限性 (Audit)</th>
@@ -646,7 +659,40 @@ function updateSelectionBar() {
   }
 }
 
-/* ==================== 6. 详情弹窗与 9 步精读编辑 ==================== */
+/* ==================== 6. 详情弹窗、自适应高度与 9 步精读编辑 ==================== */
+
+function autoResizeTextarea(el) {
+  if (!el) return;
+  const row = el.closest('.two-col, .three-col');
+  const targets = row ? Array.from(row.querySelectorAll('textarea')) : [el];
+  targets.forEach((ta) => {
+    ta.style.height = 'auto';
+    if (ta.scrollHeight > 0) {
+      ta.style.height = ta.scrollHeight + 4 + 'px';
+    }
+  });
+}
+
+function autoResizeAllTextareas(root = document) {
+  requestAnimationFrame(() => {
+    root.querySelectorAll('#editorModal textarea').forEach((ta) => {
+      autoResizeTextarea(ta);
+    });
+  });
+}
+
+function openEditorToStep(id, stepId) {
+  openEditor(id, 'full');
+  setTimeout(() => {
+    const bodyScroll = document.getElementById('modalBodyScroll');
+    const target = document.getElementById(stepId);
+    if (bodyScroll && target) {
+      bodyScroll.scrollTo({ top: target.offsetTop - 14, behavior: 'smooth' });
+      target.classList.add('highlight-flash');
+      setTimeout(() => target.classList.remove('highlight-flash'), 1200);
+    }
+  }, 80);
+}
 
 function openEditor(id, initialMode = 'full') {
   populateChapterSelect();
@@ -675,7 +721,7 @@ function openEditor(id, initialMode = 'full') {
     document.getElementById('f_category').value = 'SCI';
     document.getElementById('f_status').value = 'TODO';
     document.getElementById('f_stars').value = '★★★★☆';
-    document.getElementById('f_chapterRef').value = CHAPTER_OPTIONS[0] || '未指定章节';
+    document.getElementById('f_chapterRef').value = (typeof CHAPTER_OPTIONS !== 'undefined' && CHAPTER_OPTIONS[0]) || '未指定章节';
     currentEvidences = [];
     currentImageData = '';
   } else {
@@ -691,7 +737,7 @@ function openEditor(id, initialMode = 'full') {
     document.getElementById('f_category').value = paper.category || 'SCI';
     document.getElementById('f_status').value = paper.status || 'TODO';
     document.getElementById('f_stars').value = paper.stars || '★★★★☆';
-    document.getElementById('f_chapterRef').value = paper.chapterRef || CHAPTER_OPTIONS[0] || '未指定章节';
+    document.getElementById('f_chapterRef').value = paper.chapterRef || (typeof CHAPTER_OPTIONS !== 'undefined' && CHAPTER_OPTIONS[0]) || '未指定章节';
     document.getElementById('f_tags').value = paper.tags || '';
     document.getElementById('f_oneLiner').value = paper.oneLiner || '';
     document.getElementById('f_s1').value = paper.s1 || '';
@@ -713,9 +759,10 @@ function openEditor(id, initialMode = 'full') {
 
   renderEvidenceEditorList();
   renderImagePreview();
-  setAuditMode(initialMode);
 
   modal.classList.add('open');
+  setAuditMode(initialMode);
+
   const bodyScroll = document.getElementById('modalBodyScroll');
   if (bodyScroll) bodyScroll.scrollTop = 0;
 }
@@ -745,6 +792,7 @@ function setAuditMode(mode) {
     if (stepNav) stepNav.classList.remove('hidden');
     btnFull.classList.add('active');
     btnQuick.classList.remove('active');
+    autoResizeAllTextareas();
   }
 }
 
@@ -813,7 +861,6 @@ function renderQuickCardView() {
           <span>👤 ${escapeHtml(d.authors || '—')}</span>
           <span>📰 ${escapeHtml(d.journal || '—')}</span>
           <span>📅 ${escapeHtml(d.yearDoi || '—')}</span>
-          <span>📌 ${escapeHtml(d.chapterRef || '未指定章节')}</span>
           <span>${escapeHtml(d.stars || '')}</span>
         </div>
       </div>
@@ -830,7 +877,7 @@ function renderQuickCardView() {
           <p>${escapeHtml(d.s6 || '—')}</p>
         </div>
         <div class="ops-card">
-          <h4>🟢 3a–3b. 系统拓扑与 TRNSYS 建模</h4>
+          <h4>🟢 3a–3b. 系统拓扑与核心建模</h4>
           <p><strong>架构：</strong>${escapeHtml(d.s3a || '—')}\n<strong>组件与验证：</strong>${escapeHtml(d.s3b || '—')}</p>
         </div>
         <div class="ops-card">
@@ -914,7 +961,7 @@ function renderEvidenceEditorList() {
         </div>
         <div class="field-group">
           <label>直接数值与证据 (Evidence)</label>
-          <textarea class="ev-evidence" oninput="markDraftDirty()">${escapeHtml(ev.evidence || '')}</textarea>
+          <textarea class="ev-evidence" oninput="markDraftDirty(); autoResizeTextarea(this)">${escapeHtml(ev.evidence || '')}</textarea>
         </div>
         <div class="three-col">
           <div class="field-group">
@@ -934,6 +981,8 @@ function renderEvidenceEditorList() {
     `
     )
     .join('');
+
+  autoResizeAllTextareas(container);
 }
 
 function addEvidenceCard() {
@@ -969,6 +1018,7 @@ function insertLayerTag(tag) {
   ta.focus();
   const cursor = start + prefix.length + tag.length;
   ta.setSelectionRange(cursor, cursor);
+  autoResizeTextarea(ta);
   markDraftDirty();
 }
 
@@ -1092,7 +1142,7 @@ function exportSingleMarkdown() {
   const md = `# ${d.titleZh || '未命名文献'}
 > **Original Title**: ${d.titleEn || ''}
 > **作者/单位**: ${d.authors || ''} | **期刊**: ${d.journal || ''} | **年份/DOI**: ${d.yearDoi || ''}
-> **关联章节**: ${d.chapterRef || ''} | **标签**: ${d.tags || ''}
+> **标签**: ${d.tags || ''}
 
 ## 一句话定位
 ${d.oneLiner || ''}
@@ -1101,9 +1151,9 @@ ${d.oneLiner || ''}
 - **科学问题**：${d.s1 || ''}
 - **研究缺口 (Gap)**：${d.s2 || ''}
 
-## 2. 系统拓扑与 TRNSYS 建模审计
-- **系统拓扑与解耦**：${d.s3a || ''}
-- **TRNSYS 组件与验证误差**：${d.s3b || ''}
+## 2. 系统拓扑与建模审计
+- **系统拓扑与架构**：${d.s3a || ''}
+- **核心组件/算法与验证误差**：${d.s3b || ''}
 - **控制策略与优化算法**：${d.s3c || ''}
 - **复现缺失项审计**：${d.missingInfo || ''}
 
@@ -1135,7 +1185,7 @@ function copyOnePageText() {
   const text = `【${d.titleZh}】(${d.journal}, ${d.yearDoi})
 • 一句话定位：${d.oneLiner}
 • 科学问题与Gap：${d.s1} / ${d.s2}
-• 系统与TRNSYS建模：${d.s3a} | ${d.s3b}
+• 系统与建模：${d.s3a} | ${d.s3b}
 • 控制与优化：${d.s3c}
 • 核心结论：${d.s6}
 • 可复用点：${d.s8}`;
@@ -1182,7 +1232,7 @@ async function executeBatchImport() {
   incomingList.forEach((item, idx) => {
     if (!item || typeof item !== 'object') return;
     if (!item.evidences) item.evidences = [];
-    if (!item.chapterRef) item.chapterRef = CHAPTER_OPTIONS[0] || '未指定章节';
+    if (!item.chapterRef) item.chapterRef = (typeof CHAPTER_OPTIONS !== 'undefined' && CHAPTER_OPTIONS[0]) || '未指定章节';
 
     const matchIdx = papers.findIndex(
       (p) =>
@@ -1305,46 +1355,25 @@ function generateSynthesis(mode) {
       const authorClean = (p.authors || '').split('|')[0].trim();
       text += `[${idx + 1}] ${authorClean}. ${title}[J]. ${journalClean}, ${year}${doi ? ', DOI: ' + doi : ''}.\n`;
     });
-  } else if (mode === 'chapter') {
-    text += `====================================================================\n`;
-    text += `【模式 B：按学位/期刊论文章节归类写作素材】（共 ${list.length} 篇）\n`;
-    text += `====================================================================\n\n`;
-
-    const byChap = {};
-    list.forEach((p) => {
-      const ch = p.chapterRef || '未指定章节';
-      if (!byChap[ch]) byChap[ch] = [];
-      byChap[ch].push(p);
-    });
-
-    Object.entries(byChap).forEach(([chap, items]) => {
-      text += `### ${chap}（${items.length} 篇）\n`;
-      items.forEach((p, i) => {
-        text += `${i + 1}. 《${p.titleZh}》(${p.journal}, ${p.yearDoi})\n`;
-        text += `   - 一句话定位：${p.oneLiner || '—'}\n`;
-        text += `   - 核心结论：${p.s6 || '—'}\n`;
-        text += `   - 可直接复用观点/方法：${p.s8 || '—'}\n\n`;
-      });
-    });
   } else if (mode === 'trnsys') {
     text += `====================================================================\n`;
-    text += `【模式 C：TRNSYS 建模架构、控制策略与复现缺失项对照表】（共 ${list.length} 篇）\n`;
+    text += `【模式 B：建模架构、控制策略与复现缺失项对照表】（共 ${list.length} 篇）\n`;
     text += `====================================================================\n\n`;
 
     list.forEach((p, idx) => {
       text += `【文献 ${idx + 1}】${p.titleZh}（${p.journal}）\n`;
-      text += `• 系统拓扑与解耦：${p.s3a || '未记录'}\n`;
-      text += `• TRNSYS组件(Type)与验证误差：${p.s3b || '未记录'}\n`;
+      text += `• 系统拓扑与架构：${p.s3a || '未记录'}\n`;
+      text += `• 核心组件/算法与验证误差：${p.s3b || '未记录'}\n`;
       text += `• 控制策略与优化算法：${p.s3c || '未记录'}\n`;
       text += `• ⚠️ 复现缺失项警告：${p.missingInfo || '未记录'}\n`;
       text += `--------------------------------------------------------------------\n`;
     });
   } else if (mode === 'ai_prompt') {
-    text += `请你作为暖通空调与多能互补热泵（TRNSYS仿真）领域的资深学术审稿人与论文写作专家，严格基于我下方提供的【已审计文献证据库】，为我的学位论文/核心期刊《文献综述》撰写一段逻辑严密、学术表达规范的综述正文。\n\n`;
+    text += `请你作为资深学术审稿人与论文写作专家，严格基于我下方提供的【已审计文献证据库】，为我的学位论文/核心期刊《文献综述》撰写一段逻辑严密、学术表达规范的综述正文。\n\n`;
     text += `【防幻觉与学术写作铁律】\n`;
-    text += `1. 严禁编造任何未在下方素材中出现的数值、年份、TRNSYS Type 编号或作者姓名。\n`;
+    text += `1. 严禁编造任何未在下方素材中出现的数值、年份、组件编号或作者姓名。\n`;
     text += `2. 必须使用右上角标 [1]、[2] 准确对应下方提供的文献编号。\n`;
-    text += `3. 写作结构要求：按“研究背景与系统耦合拓扑 → TRNSYS 仿真与控制策略优化 → 现有研究的共同局限性与本文 Research Gap”三层递进展开，突出“太阳能+空气源热泵+余热回收”三源互补在建筑供暖中的必要性。\n\n`;
+    text += `3. 写作结构要求：按“研究背景与系统架构 → 核心仿真/实验方法与控制优化 → 现有研究的共同局限性与本文 Research Gap”三层递进展开。\n\n`;
     text += `【已审计文献证据库】\n`;
 
     list.forEach((p, idx) => {
@@ -1352,7 +1381,7 @@ function generateSynthesis(mode) {
         .map((e) => `[主张:${e.claim} | 数据:${e.evidence} | 定位:${e.location}]`)
         .join('；');
       text += `[${idx + 1}] 标题：${p.titleZh} (${p.titleEn || ''}) | 作者期刊：${p.authors} / ${p.journal} (${p.yearDoi})\n`;
-      text += `    - 系统与TRNSYS：${p.s3a}；${p.s3b}\n`;
+      text += `    - 系统与方法：${p.s3a}；${p.s3b}\n`;
       text += `    - 控制与优化：${p.s3c}\n`;
       text += `    - 核心结论：${p.s6}\n`;
       text += `    - 锁定证据：${evStr || '无'}\n`;
@@ -1378,7 +1407,7 @@ function downloadWordDoc() {
     <html xmlns:o='urn:schemas-microsoft-com:office:office'
           xmlns:w='urn:schemas-microsoft-com:office:word'
           xmlns='http://www.w3.org/TR/REC-html40'>
-    <head><meta charset='utf-8'><title>三源热泵TRNSYS文献综述素材</title></head>
+    <head><meta charset='utf-8'><title>科研文献综述素材</title></head>
     <body style="font-family:'SimSun','Microsoft YaHei',serif; font-size:12pt; line-height:1.8;">
       ${escapedBody}
     </body>
@@ -1387,7 +1416,7 @@ function downloadWordDoc() {
 
   const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword;charset=utf-8' });
   const dateStr = new Date().toISOString().slice(0, 10);
-  triggerDownload(blob, `三源热泵文献综述素材_${dateStr}.doc`);
+  triggerDownload(blob, `文献综述素材_${dateStr}.doc`);
   showToast('📄 Word 文档 (.doc) 已生成并开始下载');
 }
 

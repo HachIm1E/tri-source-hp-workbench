@@ -1,8 +1,5 @@
 /* ==========================================================================
    三源热泵（TRNSYS）科研级文献研读工作台 v4.0 - 样式表
-   新手修改指南：
-   1. 想改主题颜色？直接修改下方 :root 里的 --primary / --accent 等变量即可。
-   2. 想改暗色模式颜色？修改 [data-theme="dark"] 里的变量。
    ========================================================================== */
 
 :root {
@@ -246,7 +243,7 @@ select.filter-select {
 }
 .synthesis-bar span { font-size: 13px; color: var(--primary); font-weight: 600; }
 
-/* 分组标题（30+文献扩容核心） */
+/* 分组标题 */
 .group-header {
   display: flex;
   align-items: center;
@@ -264,11 +261,12 @@ select.filter-select {
 .group-header h3 { font-size: 14.5px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
 .group-count { font-size: 12px; background: var(--accent-soft); color: var(--accent); padding: 2px 9px; border-radius: 999px; font-weight: 700; }
 
-/* 文献卡片网格 */
+/* 文献卡片网格（紧凑摘要 + 同行卡片底部自动对齐） */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
   gap: 16px;
+  align-items: stretch;
 }
 .card-grid.compact-mode {
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -290,7 +288,7 @@ select.filter-select {
 
 .compact-mode .paper-card { padding: 13px 15px; }
 .compact-mode .card-snippets, .compact-mode .card-tags { display: none; }
-.compact-mode .card-one-liner { margin-bottom: 8px; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.compact-mode .card-one-liner { margin-bottom: 8px; -webkit-line-clamp: 2; }
 
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px; }
 .badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
@@ -299,8 +297,22 @@ select.filter-select {
 .badge-cn { background: #dcfce7; color: #166534; }
 .badge-done { background: #ccfbf1; color: #115e59; }
 .badge-todo { background: #fef3c7; color: #92400e; }
-.badge-ev { background: #ede9fe; color: #5b21b6; }
-.badge-chap { background: #fce7f3; color: #9d174d; }
+.badge-ev {
+  background: #ede9fe;
+  color: #5b21b6;
+  cursor: pointer;
+  border: 1px solid #ddd6fe;
+  transition: all 0.15s ease;
+}
+.badge-ev:hover { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+.badge-ev-empty {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  cursor: pointer;
+  border: 1px dashed var(--border-strong);
+  transition: all 0.15s ease;
+}
+.badge-ev-empty:hover { border-color: var(--accent); color: var(--accent); }
 
 .title-block { cursor: pointer; margin-bottom: 7px; }
 .title-zh { font-size: 15.5px; font-weight: 700; color: var(--primary); line-height: 1.4; }
@@ -311,14 +323,33 @@ select.filter-select {
 .card-one-liner {
   font-size: 13px;
   background: var(--surface-muted);
-  padding: 8px 11px;
+  padding: 9px 12px;
   border-radius: 8px;
   border-left: 3.5px solid var(--accent);
   margin-bottom: 10px;
   color: var(--text);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.card-snippets { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
-.snippet-row { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-snippets {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.snippet-row {
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
 .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 11px; }
 .mini-tag { font-size: 11px; background: var(--bg); color: var(--text-secondary); padding: 2px 7px; border-radius: 5px; }
 
@@ -366,7 +397,7 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
   display: none;
   justify-content: center;
   align-items: flex-start;
-  padding: 18px 14px;
+  padding: 16px 14px;
   overflow-y: auto;
   z-index: 1000;
 }
@@ -374,7 +405,7 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
 .modal-panel {
   background: var(--surface);
   width: 100%;
-  max-width: 1080px;
+  max-width: 1120px;
   border-radius: 14px;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
@@ -438,7 +469,7 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
 }
 .step-nav a:hover { background: var(--accent-soft); color: var(--accent); }
 
-.modal-body { padding: 20px 22px; max-height: 75vh; overflow-y: auto; scroll-behavior: smooth; }
+.modal-body { padding: 20px 22px; max-height: 82vh; overflow-y: auto; scroll-behavior: smooth; }
 .modal-footer {
   padding: 12px 22px;
   background: var(--surface-muted);
@@ -471,13 +502,13 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
   color: var(--primary);
   margin-bottom: 16px;
 }
-.ops-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.ops-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: stretch; }
 @media (max-width: 760px) { .ops-grid { grid-template-columns: 1fr; } }
-.ops-card { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 9px; padding: 13px 15px; }
-.ops-card h4 { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
-.ops-card p { font-size: 13px; color: var(--text); white-space: pre-line; }
+.ops-card { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 9px; padding: 14px 16px; }
+.ops-card h4 { font-size: 13.5px; font-weight: 700; color: var(--primary); margin-bottom: 7px; }
+.ops-card p { font-size: 13.5px; color: var(--text); white-space: pre-line; line-height: 1.65; }
 .ops-ev-list { display: flex; flex-direction: column; gap: 8px; }
-.ops-ev-row { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 7px; padding: 9px 12px; font-size: 12.5px; }
+.ops-ev-row { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 7px; padding: 10px 13px; font-size: 13px; line-height: 1.6; }
 
 /* 表单编辑区块 */
 .audit-box {
@@ -486,6 +517,10 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
   padding: 16px 18px;
   margin-bottom: 15px;
   background: var(--surface);
+  transition: box-shadow 0.25s ease;
+}
+.audit-box.highlight-flash {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
 }
 .audit-box.yellow { border-left: 4px solid #f59e0b; background: var(--amber-soft); }
 .audit-box.green { border-left: 4px solid #10b981; background: var(--teal-soft); }
@@ -518,10 +553,10 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
 }
 .field-group input, .field-group textarea, .field-group select {
   width: 100%;
-  padding: 8px 11px;
+  padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-family: inherit;
   background: var(--surface);
   color: var(--text);
@@ -531,9 +566,23 @@ table.matrix-table tr:hover { background: var(--accent-soft); }
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
 }
-.field-group textarea { min-height: 64px; resize: vertical; line-height: 1.55; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 11px; }
+.field-group textarea {
+  min-height: 54px;
+  resize: none;
+  overflow-y: hidden;
+  line-height: 1.65;
+}
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 11px; align-items: stretch; }
+.two-col > .field-group,
+.three-col > .field-group {
+  display: flex;
+  flex-direction: column;
+}
+.two-col > .field-group textarea,
+.three-col > .field-group textarea {
+  flex: 1 0 auto;
+}
 @media (max-width: 760px) { .two-col, .three-col { grid-template-columns: 1fr; } }
 
 .ev-item {

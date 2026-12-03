@@ -30,7 +30,7 @@
 
   <div class="toolbar">
     <div class="search-row">
-      <input type="text" id="searchInput" class="search-input" placeholder="🔍 全库检索（中文译题、英文原题、Type号、Fig.2页码、Claim主张、章节关联...）" oninput="debouncedRender()" />
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 全库检索（中文译题、英文原题、Type号、Fig.2页码、Claim主张...）" oninput="debouncedRender()" />
       <select id="categoryFilter" class="filter-select" onchange="resetPageAndRender()">
         <option value="ALL">全部期刊</option>
         <option value="SCI">SCI 期刊</option>
@@ -43,7 +43,6 @@
       </select>
       <select id="groupByFilter" class="filter-select" onchange="resetPageAndRender()">
         <option value="NONE">不分组（默认）</option>
-        <option value="CHAPTER">按论文章节分组</option>
         <option value="STATUS">按精读状态分组</option>
         <option value="CATEGORY">按期刊级别分组</option>
       </select>
@@ -89,9 +88,9 @@
 
     <div class="step-nav" id="stepNavBar">
       <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">快速跳转：</span>
-      <a href="#sec-step1">Step 1 身份与章节</a>
+      <a href="#sec-step1">Step 1 身份识别</a>
       <a href="#sec-step2">Step 2-3 故事与结论</a>
-      <a href="#sec-step4">Step 4 TRNSYS复现</a>
+      <a href="#sec-step4">Step 4 方法与复现</a>
       <a href="#sec-step5">Step 5 证据卡</a>
       <a href="#sec-step6">Step 6-7 图表与机制</a>
       <a href="#sec-step8">Step 8 审稿人</a>
@@ -105,7 +104,7 @@
       <div id="fullEditorContainer">
         <!-- Step 1 -->
         <div class="audit-box" id="sec-step1" style="background:var(--surface-muted);">
-          <h3>Step 1｜文献身份识别与论文章节关联</h3>
+          <h3>Step 1｜文献身份识别</h3>
           <div class="two-col">
             <div class="field-group">
               <label>中文标题 / 组会通俗译题*</label>
@@ -130,7 +129,7 @@
               <input type="text" id="f_yearDoi" oninput="markDraftDirty()" />
             </div>
           </div>
-          <div class="three-col">
+          <div class="two-col">
             <div class="field-group">
               <label>类型 / 状态 / 星级</label>
               <div style="display:flex; gap:6px;">
@@ -149,7 +148,7 @@
                 </select>
               </div>
             </div>
-            <div class="field-group">
+            <div class="field-group hidden">
               <label>📌 关联我未来论文的章节</label>
               <select id="f_chapterRef" onchange="markDraftDirty()"></select>
             </div>
@@ -160,7 +159,7 @@
           </div>
           <div class="field-group">
             <label>【一句话论文定位】（对象 + 方法 + 问题 + 结果）</label>
-            <input type="text" id="f_oneLiner" oninput="markDraftDirty()" />
+            <textarea id="f_oneLiner" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
           </div>
         </div>
 
@@ -170,40 +169,40 @@
           <div class="two-col">
             <div class="field-group">
               <label>1. 研究问题（Scientific Question）</label>
-              <textarea id="f_s1" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_s1" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
             <div class="field-group">
               <label>2. Research Gap（前人做到哪？缺口在哪？）</label>
-              <textarea id="f_s2" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_s2" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
           </div>
           <div class="field-group">
             <label>6. 核心结论（必须绑定“结论 + 证据 + 原文定位”）</label>
-            <textarea id="f_s6" oninput="markDraftDirty()"></textarea>
+            <textarea id="f_s6" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
           </div>
         </div>
 
         <!-- Step 4 -->
         <div class="audit-box green" id="sec-step4">
-          <h3>🟢 Step 4｜方法学拆解与 TRNSYS 复现审计</h3>
+          <h3>🟢 Step 4｜方法学拆解与复现审计</h3>
           <div class="two-col">
             <div class="field-group">
-              <label>3a. 系统拓扑与解耦架构</label>
-              <textarea id="f_s3a" oninput="markDraftDirty()"></textarea>
+              <label>3a. 系统拓扑 / 研究架构</label>
+              <textarea id="f_s3a" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
             <div class="field-group">
-              <label>3b. TRNSYS 组件(Type号)、简化假设与验证误差</label>
-              <textarea id="f_s3b" oninput="markDraftDirty()"></textarea>
+              <label>3b. 核心组件(Type号)/算法与验证误差</label>
+              <textarea id="f_s3b" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
           </div>
           <div class="two-col">
             <div class="field-group">
               <label>3c. 控制策略与优化算法</label>
-              <textarea id="f_s3c" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_s3c" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
             <div class="field-group">
               <label>⚠️ 复现缺失项审计</label>
-              <textarea id="f_missingInfo" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_missingInfo" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
           </div>
         </div>
@@ -223,7 +222,7 @@
           <div class="two-col">
             <div class="field-group">
               <label>关键图表精读（必留 3 张图及原因）</label>
-              <textarea id="f_figAudit" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_figAudit" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
             <div class="field-group">
               <label>系统流程图 / 结果图截图（自动压缩至 &lt;200KB）</label>
@@ -241,7 +240,7 @@
                 <button type="button" class="layer-chip" onclick="insertLayerTag('[待验证假说] ')">＋[待验证假说]</button>
               </span>
             </label>
-            <textarea id="f_s5" style="min-height:85px;" oninput="markDraftDirty()"></textarea>
+            <textarea id="f_s5" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
           </div>
         </div>
 
@@ -251,11 +250,11 @@
           <div class="two-col">
             <div class="field-group">
               <label>7. 局限性审计</label>
-              <textarea id="f_s7" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_s7" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
             <div class="field-group">
               <label>审稿人 3 问</label>
-              <textarea id="f_reviewer3" oninput="markDraftDirty()"></textarea>
+              <textarea id="f_reviewer3" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
             </div>
           </div>
         </div>
@@ -264,8 +263,8 @@
         <div class="audit-box purple" id="sec-step9">
           <h3>🟣 Step 9｜科研复用</h3>
           <div class="field-group">
-            <label>8. 可复用清单（观点 / TRNSYS组件 / 课题切入点）</label>
-            <textarea id="f_s8" style="min-height:80px;" oninput="markDraftDirty()"></textarea>
+            <label>8. 可复用清单（观点 / 组件或算法 / 课题切入点）</label>
+            <textarea id="f_s8" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
           </div>
         </div>
       </div>
@@ -321,14 +320,13 @@
     <div class="modal-body">
       <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary btn-sm" onclick="generateSynthesis('review')">模式A：研究现状与Gap综述</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('chapter')">模式B：按论文章节组织素材</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('trnsys')">模式C：TRNSYS建模与复现对照</button>
-        <button type="button" class="btn btn-purple btn-sm" onclick="generateSynthesis('ai_prompt')">🤖 模式D：生成 AI 辅助写作 Prompt</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('trnsys')">模式B：建模架构与复现对照</button>
+        <button type="button" class="btn btn-purple btn-sm" onclick="generateSynthesis('ai_prompt')">🤖 模式C：生成 AI 辅助写作 Prompt</button>
       </div>
       <textarea id="synthesisOutput" class="output-box" readonly></textarea>
     </div>
     <div class="modal-footer">
-      <span style="font-size:12px; color:var(--text-muted);">支持直接复制到 Word，或把模式D发给 AI 帮你润色成学术段落</span>
+      <span style="font-size:12px; color:var(--text-muted);">支持直接复制到 Word，或把模式C发给 AI 帮你润色成学术段落</span>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-outline btn-sm" onclick="downloadWordDoc()">📄 下载 Word 文档 (.doc)</button>
         <button type="button" class="btn btn-teal" onclick="copySynthesis()">📋 一键复制到剪贴板</button>
