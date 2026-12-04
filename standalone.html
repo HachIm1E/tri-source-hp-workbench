@@ -1,0 +1,3155 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>科研文献深度精读与证据审计工作台 v1.0.0</title>
+<style>
+/* ==========================================================================
+   科研文献深度精读工作台 v1.0.0 - Claude Editorial & Subtle Liquid Glass
+   色彩克制规范：羊皮纸米白 (#FAF9F5) + 燕麦暖白 (#F3EFE6) + 纯白 + Claude 陶橙 (#D97757)
+   圆角四档规范：6px (徽章/小按钮) | 10px (输入框/引用块) | 16px (卡片/Bento) | 24px (弹窗)
+   ========================================================================== */
+
+:root {
+  --bg: #FAF9F5;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-solid: #FFFFFF;
+  --surface-muted: #F3EFE6;
+  --surface-warm-tint: #FBF6F1;
+  --glass-bg: rgba(255, 255, 255, 0.56);
+  --glass-warm: rgba(252, 247, 242, 0.64);
+  --glass-rim: rgba(255, 255, 255, 0.88);
+  --ink: #1C1917;
+  --ink-secondary: #57534E;
+  --text-muted: #847E76;
+  --terracotta: #C87A60;
+  --terracotta-hover: #B56950;
+  --terracotta-soft: rgba(200, 122, 96, 0.085);
+  --terracotta-border: rgba(200, 122, 96, 0.22);
+  --border: rgba(28, 25, 23, 0.08);
+  --border-strong: rgba(28, 25, 23, 0.15);
+  --shadow-sm: 0 2px 10px rgba(28, 25, 23, 0.035);
+  --shadow-md: 0 10px 28px rgba(28, 25, 23, 0.065);
+  --shadow-lg: 0 24px 60px rgba(28, 25, 23, 0.18);
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --font-serif: "Newsreader", "Tiempos Text", "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #171614;
+  --surface: rgba(33, 31, 28, 0.84);
+  --surface-solid: #211F1C;
+  --surface-muted: #2A2723;
+  --surface-warm-tint: rgba(200, 122, 96, 0.08);
+  --glass-bg: rgba(38, 35, 31, 0.58);
+  --glass-warm: rgba(52, 42, 36, 0.62);
+  --glass-rim: rgba(255, 255, 255, 0.16);
+  --ink: #F5F2EB;
+  --ink-secondary: #C8C2B8;
+  --text-muted: #968F85;
+  --terracotta: #D48C73;
+  --terracotta-hover: #C87A60;
+  --terracotta-soft: rgba(212, 140, 115, 0.13);
+  --terracotta-border: rgba(212, 140, 115, 0.26);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 14% 10%, rgba(217, 119, 87, 0.065), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(235, 224, 206, 0.42), transparent 48%),
+    radial-gradient(circle at 50% 90%, rgba(217, 119, 87, 0.04), transparent 50%);
+}
+[data-theme="dark"] .ambient-glow {
+  background:
+    radial-gradient(circle at 14% 10%, rgba(224, 134, 104, 0.08), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(80, 68, 56, 0.16), transparent 48%);
+}
+
+.glass-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(250, 249, 245, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="dark"] .glass-header { background: rgba(23, 22, 20, 0.82); }
+
+.header-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 13px 26px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.brand { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.brand h1 {
+  font-family: var(--font-serif);
+  font-size: 20.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.01em;
+}
+.brand-emblem { color: var(--terracotta); font-size: 18px; }
+.pill-ver {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+  border: 1px solid var(--terracotta-border);
+  padding: 2px 9px;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stats-pills { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.stat-pill {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  padding: 4px 12px;
+  border-radius: var(--r-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.stat-pill strong { color: var(--ink); font-family: var(--font-mono); font-weight: 700; }
+
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.btn {
+  border: none;
+  border-radius: var(--r-md);
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--terracotta); color: #FFFFFF; }
+.btn-primary:hover { background: var(--terracotta-hover); }
+.btn-terracotta-soft {
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+  border: 1px solid var(--terracotta-border);
+}
+.btn-terracotta-soft:hover { background: var(--terracotta); color: #FFFFFF; }
+.btn-outline { background: var(--surface-solid); color: var(--ink); border: 1px solid var(--border-strong); }
+.btn-outline:hover { background: var(--surface-muted); }
+.btn-danger-soft {
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-strong);
+}
+.btn-danger-soft:hover { background: var(--terracotta-soft); color: var(--terracotta); border-color: var(--terracotta-border); }
+.btn-icon { background: var(--surface-solid); border: 1px solid var(--border-strong); padding: 7px 10px; }
+.btn-sm { padding: 5px 10px; font-size: 12px; border-radius: var(--r-sm); }
+
+.container { max-width: 1440px; margin: 0 auto; padding: 18px 26px 76px; }
+
+.glass-panel {
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.toolbar { padding: 14px 18px; margin-bottom: 14px; }
+.search-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 10px; }
+.search-input {
+  flex: 1;
+  min-width: 260px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  font-size: 15px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  outline: none;
+}
+.search-input:focus { border-color: var(--terracotta); box-shadow: 0 0 0 3px var(--terracotta-soft); }
+select.filter-select {
+  padding: 9px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  font-size: 13.5px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  cursor: pointer;
+}
+.view-tabs {
+  display: inline-flex;
+  background: var(--surface-muted);
+  border-radius: var(--r-md);
+  padding: 3px;
+  border: 1px solid var(--border);
+}
+.view-tab {
+  padding: 6px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.view-tab.active {
+  background: var(--surface-solid);
+  color: var(--terracotta);
+  box-shadow: var(--shadow-sm);
+}
+
+.tag-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag-pill {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-solid);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.tag-pill:hover, .tag-pill.active {
+  background: var(--terracotta);
+  color: #FFFFFF;
+  border-color: var(--terracotta);
+}
+
+.synthesis-bar {
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.synthesis-bar span { font-size: 14px; color: var(--ink-secondary); font-weight: 500; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+.card-grid.compact-mode { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+
+.paper-card {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.paper-card.is-done { border-left-color: var(--terracotta); }
+.paper-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.paper-card.selected { box-shadow: 0 0 0 2px var(--terracotta), var(--shadow-md); }
+
+.compact-mode .paper-card { padding: 14px 16px; }
+.compact-mode .card-snippets, .compact-mode .card-tags { display: none; }
+.compact-mode .editorial-quote > span { -webkit-line-clamp: 2; }
+.compact-mode .editorial-quote { margin-bottom: 8px; }
+
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-sm); }
+.badge-cat { background: var(--surface-muted); color: var(--ink-secondary); border: 1px solid var(--border); }
+.badge-done { background: var(--terracotta-soft); color: var(--terracotta); }
+.badge-todo { background: var(--surface-muted); color: var(--text-muted); }
+.badge-ev {
+  font-family: var(--font-mono);
+  background: var(--surface-warm-tint);
+  color: var(--terracotta);
+  border: 1px solid var(--terracotta-border);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.badge-ev:hover { background: var(--terracotta); color: #FFFFFF; }
+.badge-ev-empty {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  cursor: pointer;
+  border: 1px dashed var(--border-strong);
+}
+
+.title-block { cursor: pointer; margin-bottom: 8px; }
+.title-zh {
+  font-family: var(--font-serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.44;
+}
+.title-block:hover .title-zh { color: var(--terracotta); }
+.title-en {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 3px;
+  line-height: 1.38;
+}
+
+.card-meta { font-size: 13px; color: var(--ink-secondary); margin-bottom: 10px; }
+
+/* P0-1 修复：外层仅负责背景圆角与左边框，内层 span 负责 padding 与行数截断，杜绝溢出重叠 */
+.editorial-quote {
+  padding: 10px 14px;
+  background: var(--surface-muted);
+  border-radius: var(--r-md);
+  border-left: 3px solid var(--terracotta);
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+.editorial-quote > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.card-snippets { font-size: 13.5px; color: var(--ink-secondary); margin-bottom: 10px; display: flex; flex-direction: column; gap: 5px; }
+.snippet-row {
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.mini-tag { font-family: var(--font-sans); font-size: 12px; background: var(--surface-muted); color: var(--ink-secondary); padding: 3px 9px; border-radius: var(--r-sm); }
+
+.card-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(240, 238, 230, 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 18px 14px;
+  overflow-y: auto;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
+}
+.modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+.modal-panel {
+  background: var(--bg);
+  width: 100%;
+  max-width: 1140px;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.modal-header {
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.modal-header h2 { font-family: var(--font-serif); font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.modal-header-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.mode-switch {
+  display: inline-flex;
+  background: var(--surface-muted);
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+}
+.mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.mode-btn.active { background: var(--surface-solid); color: var(--terracotta); box-shadow: var(--shadow-sm); }
+
+.step-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.step-nav a {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  padding: 3px 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+}
+.step-nav a.active-step, .step-nav a:hover {
+  background: var(--terracotta);
+  color: #FFFFFF;
+  border-color: var(--terracotta);
+}
+
+/* P0-2 修复：提供定位参考基准 */
+.modal-body {
+  position: relative;
+  padding: 20px 22px;
+  max-height: 82vh;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+.modal-footer {
+  padding: 12px 22px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   Bento 一页结论卡：Claude 暖橙米白 + 淡雅 Apple Liquid Glass 质感
+   ========================================================================== */
+.bento-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(200, 122, 96, 0.14), transparent 46%),
+    radial-gradient(circle at 88% 18%, rgba(242, 222, 200, 0.46), transparent 48%),
+    radial-gradient(circle at 55% 88%, rgba(200, 122, 96, 0.09), transparent 52%),
+    var(--surface-muted);
+  border: 1px solid var(--border);
+}
+[data-theme="dark"] .bento-sheet {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(224, 134, 104, 0.14), transparent 52%),
+    radial-gradient(circle at 88% 82%, rgba(72, 62, 50, 0.25), transparent 58%),
+    var(--surface-muted);
+}
+
+.bento-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+    0 8px 28px -6px rgba(28, 25, 23, 0.07),
+    0 2px 6px -1px rgba(28, 25, 23, 0.03);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.bento-glass:hover {
+  box-shadow:
+    inset 0 1.5px 0 0 var(--glass-rim),
+    0 14px 36px -6px rgba(28, 25, 23, 0.11);
+}
+.bento-glass.warm-tint {
+  background: var(--glass-warm);
+  border-color: var(--terracotta-border);
+}
+
+.bento-hero {
+  padding: 22px 24px;
+}
+.bento-title-zh {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.bento-title-en {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.bento-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  align-items: center;
+}
+.bento-thesis {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.65);
+  border-left: 3px solid var(--terracotta);
+  border-radius: var(--r-md);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.7;
+}
+[data-theme="dark"] .bento-thesis {
+  background: rgba(28, 25, 23, 0.45);
+}
+
+.bento-top-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+  align-items: stretch;
+}
+.bento-top-row.two-col-only {
+  grid-template-columns: 1fr 1fr;
+}
+
+.bento-kpi-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.bento-kpi-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.bento-kpi-num {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 2.1vw, 28px);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.bento-glass.warm-tint .bento-kpi-num {
+  color: var(--terracotta);
+}
+.bento-kpi-qual {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.bento-kpi-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.bento-kpi-context {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin-top: 6px;
+  line-height: 1.55;
+}
+
+/* 纯 CSS 暖橙微比例条卡片 */
+.bento-bars-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.bento-bar-row { display: flex; flex-direction: column; gap: 4px; }
+.bento-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.bento-bar-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--terracotta);
+  font-variant-numeric: tabular-nums;
+}
+.bento-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-sm);
+  background: rgba(28, 25, 23, 0.07);
+  overflow: hidden;
+}
+[data-theme="dark"] .bento-bar-track { background: rgba(255, 255, 255, 0.1); }
+.bento-bar-fill {
+  height: 100%;
+  border-radius: var(--r-sm);
+  background: var(--terracotta);
+}
+
+.bento-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  align-items: stretch;
+}
+
+.bento-box {
+  padding: 16px 18px;
+}
+.bento-box.b-boundary {
+  border-left: 3.5px solid var(--terracotta);
+}
+.bento-box h4 {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.bento-box p { font-size: 14px; color: var(--ink-secondary); white-space: pre-line; line-height: 1.7; }
+
+.bento-tech-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.bento-tech-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-ev-item {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 11px 14px;
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+[data-theme="dark"] .bento-ev-item {
+  background: rgba(28, 25, 23, 0.42);
+}
+
+.loc-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+  padding: 1px 7px;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-switch-bar {
+  text-align: center;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--terracotta-border);
+  background: var(--glass-bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--terracotta);
+  cursor: pointer;
+}
+.bento-switch-bar:hover { background: var(--terracotta-soft); }
+
+/* 九步深度编辑器卡片（沿用原有暖调配色，叠加 Liquid Glass 磨砂玻璃质感） */
+#fullEditorContainer {
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(217, 119, 87, 0.14), transparent 46%),
+    radial-gradient(circle at 88% 24%, rgba(242, 214, 186, 0.36), transparent 50%),
+    radial-gradient(circle at 45% 88%, rgba(217, 119, 87, 0.09), transparent 52%),
+    var(--surface-muted);
+  border: 1px solid var(--border);
+}
+[data-theme="dark"] #fullEditorContainer {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(224, 134, 104, 0.14), transparent 46%),
+    radial-gradient(circle at 88% 24%, rgba(72, 62, 50, 0.25), transparent 50%),
+    var(--surface-muted);
+}
+.audit-box {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  border: 1px solid var(--glass-rim);
+  border-left: 3.5px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  box-shadow:
+    inset 0 1.5px 0 0 var(--glass-rim),
+    inset 0 -1px 0 0 rgba(28, 25, 23, 0.04),
+    0 8px 26px -6px rgba(28, 25, 23, 0.07);
+}
+.audit-box.accent-primary { border-left-color: var(--terracotta); }
+.audit-box.highlight-flash { box-shadow: 0 0 0 3px var(--terracotta-border); }
+
+.audit-box h3 {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.field-group { margin-bottom: 11px; }
+.field-group label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.field-group input, .field-group textarea, .field-group select {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  font-size: 14.5px;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--ink);
+}
+.field-group input:focus, .field-group textarea:focus {
+  outline: none;
+  border-color: var(--terracotta);
+  background: var(--surface-solid);
+}
+.field-group textarea { min-height: 40px; height: auto; resize: none; overflow-y: hidden; line-height: 1.65; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 11px; align-items: stretch; }
+.two-col > .field-group, .three-col > .field-group { display: flex; flex-direction: column; }
+.two-col > .field-group textarea, .three-col > .field-group textarea { flex: 0 0 auto; }
+
+.ev-item { background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--glass-rim); border-radius: var(--r-md); padding: 14px 16px; margin-bottom: 11px; box-shadow: inset 0 1px 0 0 var(--glass-rim); }
+[data-theme="dark"] .ev-item { background: rgba(28, 25, 23, 0.52); }
+.ev-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+.ev-badge-num { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--terracotta); font-variant-numeric: tabular-nums; }
+
+.layer-chips { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+.layer-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+.layer-chip:hover { background: var(--terracotta); color: #FFFFFF; border-color: var(--terracotta); }
+
+.img-preview-box {
+  margin-top: 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+  padding: 10px;
+  background: var(--bg);
+  text-align: center;
+}
+.img-preview-box img { max-width: 100%; max-height: 240px; border-radius: var(--r-sm); cursor: zoom-in; }
+
+.matrix-wrap { background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--r-lg); overflow-x: auto; box-shadow: var(--shadow-sm); }
+table.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 1120px;
+  font-variant-numeric: tabular-nums;
+}
+table.matrix-table th { background: var(--surface-muted); color: var(--ink); text-align: left; padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--border-strong); }
+table.matrix-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.matrix-table tr:hover { background: var(--surface-warm-tint); }
+
+.group-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; background: var(--surface-solid); border: 1px solid var(--border);
+  border-left: 3.5px solid var(--terracotta); border-radius: var(--r-md); margin: 16px 0 12px; cursor: pointer;
+}
+.group-header h3 { font-family: var(--font-serif); font-size: 15px; color: var(--ink); }
+.group-count { font-family: var(--font-mono); font-size: 12px; background: var(--terracotta-soft); color: var(--terracotta); padding: 2px 9px; border-radius: var(--r-sm); font-variant-numeric: tabular-nums; }
+
+.welcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 22px; text-align: left; }
+.welcome-step { background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px; }
+.welcome-step-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--terracotta); }
+
+.lightbox-overlay {
+  position: fixed; inset: 0; background: rgba(20, 18, 16, 0.88); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none; justify-content: center; align-items: center; z-index: 3000; overflow: hidden;
+}
+.lightbox-overlay.open { display: flex; }
+.lightbox-toolbar {
+  position: fixed; top: 18px; right: 22px; display: flex; gap: 10px; align-items: center;
+  background: rgba(33, 31, 28, 0.88); color: #F5F2EB; padding: 8px 14px; border-radius: var(--r-md); font-size: 12px; z-index: 3010;
+}
+.lightbox-overlay img { max-width: 90vw; max-height: 86vh; border-radius: var(--r-md); cursor: grab; transition: transform 0.08s ease-out; user-select: none; }
+
+.output-box {
+  width: 100%; min-height: 360px; font-family: var(--font-mono); font-size: 13px;
+  padding: 14px; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-solid); color: var(--ink); line-height: 1.65;
+}
+.draft-badge { font-size: 11.5px; color: var(--terracotta); font-weight: 600; }
+.load-more-bar { text-align: center; margin-top: 20px; }
+
+.toast {
+  position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: var(--bg);
+  padding: 11px 18px; border-radius: var(--r-md); font-size: 13px; font-weight: 600;
+  box-shadow: var(--shadow-lg); z-index: 2500; opacity: 0; transform: translateY(12px); pointer-events: none; transition: all 0.22s ease;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+mark { background: var(--terracotta-soft); color: var(--terracotta); padding: 0 3px; border-radius: var(--r-sm); }
+.hidden { display: none !important; }
+
+/* 响应式双断点适配 (1024px & 640px) */
+@media (max-width: 1024px) {
+  .bento-top-row { grid-template-columns: 1fr 1fr; }
+  .bento-bars-card { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .header-inner, .container { padding-left: 14px; padding-right: 14px; }
+  .card-grid { grid-template-columns: 1fr; }
+  .bento-top-row, .bento-top-row.two-col-only, .bento-grid-2, .two-col, .three-col { grid-template-columns: 1fr; }
+  .modal-body, .modal-header, .modal-footer { padding-left: 14px; padding-right: 14px; }
+}
+
+/* 无障碍减少动效支持 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ==========================================================================
+   MIX 结合版定稿外观（强虚化暖奶油遮罩 + 暖白玻璃面板 + 实底白卡 + 三槽语义色）
+   ========================================================================== */
+body { background: #F0EEE6; }
+.glass-header { background: rgba(240, 238, 230, 0.85); }
+
+.modal-backdrop {
+  background: rgba(240, 238, 230, 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.modal-panel {
+  background: rgba(250, 249, 245, 0.68);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    0 24px 60px -12px rgba(20, 20, 19, 0.14);
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+.modal-backdrop.open .modal-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.modal-header { background: rgba(240, 238, 230, 0.75); }
+.step-nav { background: rgba(248, 246, 240, 0.88); }
+
+.bento-sheet,
+#fullEditorContainer {
+  background: transparent;
+  border: none;
+  padding: 6px 2px;
+}
+
+.bento-glass,
+.bento-box,
+.audit-box,
+.ev-item {
+  background: #FFFFFF;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(20, 20, 19, 0.08);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.035);
+}
+.bento-glass.warm-tint {
+  background: #FCF8F4;
+  border-color: rgba(200, 122, 96, 0.22);
+}
+.audit-box.accent-primary {
+  border-left: 3.5px solid var(--terracotta);
+}
+
+/* 三槽大数字语义色（报喜陶橙 / 依据石板蓝 / 边界玫红） */
+.bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: #C87A60; }
+.bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: #4A6B82; }
+.bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: #B85C5C; }
+
+/* 夜间书房模式 MIX 适配 */
+[data-theme="dark"] body { background: #161513; }
+[data-theme="dark"] .glass-header { background: rgba(22, 21, 19, 0.85); }
+[data-theme="dark"] .modal-backdrop { background: rgba(20, 18, 16, 0.34); }
+[data-theme="dark"] .modal-panel {
+  background: rgba(34, 31, 28, 0.64);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+[data-theme="dark"] .modal-header { background: rgba(28, 26, 23, 0.78); }
+[data-theme="dark"] .step-nav { background: rgba(30, 28, 25, 0.86); }
+[data-theme="dark"] .bento-glass,
+[data-theme="dark"] .bento-box,
+[data-theme="dark"] .audit-box,
+[data-theme="dark"] .ev-item {
+  background: rgba(46, 42, 37, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+[data-theme="dark"] .bento-glass.warm-tint {
+  background: rgba(56, 46, 40, 0.94);
+  border-color: rgba(212, 140, 115, 0.26);
+}
+[data-theme="dark"] .bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: #D48C73; }
+[data-theme="dark"] .bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: #7DA3BD; }
+[data-theme="dark"] .bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: #D97A7A; }
+
+</style>
+</head>
+<body>
+
+<div class="ambient-glow"></div>
+
+<header class="glass-header">
+  <div class="header-inner">
+    <div class="brand">
+      <h1>
+        <span class="brand-emblem">✦</span>
+        科研文献深度精读工作台
+        <span class="pill-ver">v1.0.0</span>
+      </h1>
+      <div class="stats-pills" id="statsGrid"></div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-primary" onclick="openEditor(null, 'full')">＋ 新增精读</button>
+      <button type="button" class="btn btn-terracotta-soft" onclick="openBatchImportModal()">📥 导入 JSON</button>
+      <button type="button" class="btn btn-outline" onclick="exportJSON()">⬇ 备份</button>
+      <label class="btn btn-outline" style="cursor:pointer;" tabindex="0">
+        ⬆ 恢复
+        <input type="file" accept=".json" style="display:none" onchange="importJSONFile(event)" />
+      </label>
+      <button type="button" class="btn btn-icon" id="themeToggleBtn" onclick="toggleTheme()" title="切换日间纸张 / 夜间书房模式">🌙</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="toolbar glass-panel">
+    <div class="search-row">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 检索中文译题、英文原题、组件/变量、Fig./Table 页码或核心主张..." oninput="debouncedRender()" />
+      <select id="categoryFilter" class="filter-select" onchange="resetPageAndRender()">
+        <option value="ALL">全部来源</option>
+        <option value="SCI">SCI / 国际期刊</option>
+        <option value="CN">中文核心 / 学位论文</option>
+      </select>
+      <select id="statusFilter" class="filter-select" onchange="resetPageAndRender()">
+        <option value="ALL">全部状态</option>
+        <option value="DONE">✓ 已深度审计</option>
+        <option value="TODO">⏳ 待补充</option>
+      </select>
+      <select id="groupByFilter" class="filter-select" onchange="resetPageAndRender()">
+        <option value="NONE">不分组</option>
+        <option value="STATUS">按审计状态分组</option>
+        <option value="CATEGORY">按期刊来源分组</option>
+      </select>
+      <button type="button" class="btn btn-outline btn-sm" id="compactToggleBtn" onclick="toggleCompactMode()">☰ 紧凑</button>
+      <div class="view-tabs">
+        <button type="button" class="view-tab active" id="tabCard" onclick="switchView('card')">🗂 刊物卡片</button>
+        <button type="button" class="view-tab" id="tabMatrix" onclick="switchView('matrix')">📊 对比矩阵</button>
+        <button type="button" class="view-tab" id="tabEvidence" onclick="switchView('evidence')">🧾 证据库</button>
+      </div>
+    </div>
+    <div class="tag-bar" id="tagBar"></div>
+  </div>
+
+  <div class="synthesis-bar glass-panel">
+    <span id="selectedCountText">💡 勾选文献后，可一键生成 Word 综述素材或防幻觉 AI 写作 Prompt。</span>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="selectAllVisible()">全选当前</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearSelection()">清空</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openSynthesisModal()">✍️ 综述导出 & AI 写作</button>
+    </div>
+  </div>
+
+  <div id="mainContent"></div>
+</div>
+
+<!-- 文献详情 / Liquid Glass Bento 一页结论卡 & 九步精读弹窗 -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle">📖 文献深度精读与证据审计</h2>
+        <div class="modal-header-sub">快捷键：Ctrl+S 保存 · Esc 关闭 · 点击图表可全屏缩放</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span class="draft-badge hidden" id="draftSavedBadge">✓ 草稿已暂存</span>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" id="btnModeQuick" onclick="setAuditMode('quick')">✦ Bento 一页结论卡</button>
+          <button type="button" class="mode-btn" id="btnModeFull" onclick="setAuditMode('full')">📖 九步深度档案</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('editorModal')">✕ 关闭</button>
+      </div>
+    </div>
+
+    <div class="step-nav" id="stepNavBar">
+      <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">章节导航：</span>
+      <a href="#sec-step1" data-step="sec-step1">Step 1 身份</a>
+      <a href="#sec-step2" data-step="sec-step2">Step 2-3 故事与结论</a>
+      <a href="#sec-step4" data-step="sec-step4">Step 4 方法复现</a>
+      <a href="#sec-step5" data-step="sec-step5">Step 5 证据卡</a>
+      <a href="#sec-step6" data-step="sec-step6">Step 6-7 图表机制</a>
+      <a href="#sec-step8" data-step="sec-step8">Step 8 审稿人</a>
+      <a href="#sec-step9" data-step="sec-step9">Step 9 复用</a>
+    </div>
+
+    <div class="modal-body" id="modalBodyScroll">
+      <input type="hidden" id="editId" />
+      <div id="quickCardContainer" class="hidden"></div>
+
+      <div id="fullEditorContainer">
+        <!-- Step 1 -->
+        <div class="audit-box" id="sec-step1">
+          <h3>Step 1｜文献身份识别</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>中文标题 / 组会通俗译题*</label>
+              <input type="text" id="f_titleZh" oninput="markDraftDirty()" />
+            </div>
+            <div class="field-group">
+              <label>英文原标题（写论文引用用）</label>
+              <input type="text" id="f_titleEn" oninput="markDraftDirty()" />
+            </div>
+          </div>
+          <div class="three-col">
+            <div class="field-group">
+              <label>作者与单位</label>
+              <input type="text" id="f_authors" oninput="markDraftDirty()" />
+            </div>
+            <div class="field-group">
+              <label>期刊名称与分区</label>
+              <input type="text" id="f_journal" oninput="markDraftDirty()" />
+            </div>
+            <div class="field-group">
+              <label>年份 & DOI</label>
+              <input type="text" id="f_yearDoi" oninput="markDraftDirty()" />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field-group">
+              <label>类型 / 状态 / 星级</label>
+              <div style="display:flex; gap:6px;">
+                <select id="f_category" onchange="markDraftDirty()">
+                  <option value="SCI">SCI / 国际期刊</option>
+                  <option value="CN">中文核心</option>
+                </select>
+                <select id="f_status" onchange="markDraftDirty()">
+                  <option value="DONE">已深度审计</option>
+                  <option value="TODO">待补充精读</option>
+                </select>
+                <select id="f_stars" onchange="markDraftDirty()">
+                  <option value="★★★★★">★★★★★</option>
+                  <option value="★★★★☆">★★★★☆</option>
+                  <option value="★★★☆☆">★★★☆☆</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>检索标签锚点（空格分隔）</label>
+              <input type="text" id="f_tags" oninput="markDraftDirty()" placeholder="#方法_数值仿真 #方法_实验验证 #强证据" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label>【一句话论文定位】（研究对象 + 核心方法 + 解决的问题 + 关键结果）</label>
+            <textarea id="f_oneLiner" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+          </div>
+        </div>
+
+        <!-- Step 2 & 3 -->
+        <div class="audit-box accent-primary" id="sec-step2">
+          <h3>Step 2–3｜研究故事重构：问题、Gap 与核心结论</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>1. 研究问题（Scientific Question）</label>
+              <textarea id="f_s1" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+            <div class="field-group">
+              <label>2. Research Gap（前人做到哪？缺口在哪？）</label>
+              <textarea id="f_s2" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>6. 核心结论（必须绑定“结论 + 量化证据 + 原文定位”）</label>
+            <textarea id="f_s6" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="audit-box" id="sec-step4">
+          <h3>Step 4｜方法学拆解与复现审计</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>3a. 研究对象与系统 / 方法架构</label>
+              <textarea id="f_s3a" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+            <div class="field-group">
+              <label>3b. 核心组件 / 模型工具与验证精度</label>
+              <textarea id="f_s3b" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field-group">
+              <label>3c. 核心变量 / 控制策略与优化算法</label>
+              <textarea id="f_s3c" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+            <div class="field-group">
+              <label>⚠️ 复现缺失项与原文矛盾审计（未披露参数/数据/矛盾）</label>
+              <textarea id="f_missingInfo" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="audit-box accent-primary" id="sec-step5">
+          <h3>
+            <span>Step 5｜Claim–Evidence–Location 证据追溯卡</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="addEvidenceCard()">＋ 添加一条证据卡</button>
+          </h3>
+          <div id="evidenceListContainer"></div>
+        </div>
+
+        <!-- Step 6 & 7 -->
+        <div class="audit-box" id="sec-step6">
+          <h3>Step 6–7｜关键图表精读 与 四层来源标签机制解释</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>关键图表精读（必留核心图表及原因）</label>
+              <textarea id="f_figAudit" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+            <div class="field-group">
+              <label>核心架构图 / 结果图截图（点击可全屏放大）</label>
+              <input type="file" accept="image/*" onchange="handleImageUpload(event)" />
+              <div class="img-preview-box" id="imgPreviewBox"></div>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>
+              <span>5. 机制分析（四层来源标签隔离）：</span>
+              <span class="layer-chips">
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[原文事实] ')">＋[原文事实]</button>
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[作者解释] ')">＋[作者解释]</button>
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[AI推断] ')">＋[AI推断]</button>
+                <button type="button" class="layer-chip" onclick="insertLayerTag('[待验证假说] ')">＋[待验证假说]</button>
+              </span>
+            </label>
+            <textarea id="f_s5" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+          </div>
+        </div>
+
+        <!-- Step 8 -->
+        <div class="audit-box accent-primary" id="sec-step8">
+          <h3>Step 8｜Reviewer Mode：审稿人视角的批判性审读</h3>
+          <div class="two-col">
+            <div class="field-group">
+              <label>7. 局限性与适用边界审计</label>
+              <textarea id="f_s7" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+            <div class="field-group">
+              <label>审稿人尖锐 3 问</label>
+              <textarea id="f_reviewer3" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 9 -->
+        <div class="audit-box" id="sec-step9">
+          <h3>Step 9｜科研复用清单</h3>
+          <div class="field-group">
+            <label>8. 可复用资产（核心观点 / 方法组件与算法 / 课题切入点）</label>
+            <textarea id="f_s8" oninput="markDraftDirty(); autoResizeTextarea(this)"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger-soft btn-sm" id="deleteBtn" onclick="deletePaper()">🗑 删除</button>
+        <button type="button" class="btn btn-terracotta-soft btn-sm" onclick="exportSingleMarkdown()">📄 导出 Markdown</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyOnePageText()">📋 复制一页结论卡</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editorModal')">关闭</button>
+        <button type="button" class="btn btn-primary" id="saveBtn" onclick="savePaper()">💾 保存 (Ctrl+S)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 批量导入 AI 解析 JSON 弹窗 -->
+<div class="modal-backdrop" id="batchImportModal">
+  <div class="modal-panel" style="max-width:820px;">
+    <div class="modal-header">
+      <h2>📥 批量导入 AI 解析的 JSON 文献卡片</h2>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('batchImportModal')">✕ 关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="editorial-quote" style="margin-bottom:14px; font-size:13px;">
+        <span>💡 <strong>标准工作流</strong>：点下方「复制跨学科 AI 精读提示词」→ 连同论文 PDF 发给 AI → 把 AI 输出的 JSON 粘贴到下方文本框 → 点击「增量合并导入」。</span>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="copyAIPrompt()">📋 复制跨学科 AI 精读提示词 (含 JSON 模板)</button>
+      </div>
+      <textarea id="batchJsonInput" class="output-box" style="min-height:260px;" placeholder='在此粘贴单个 JSON 对象 {...} 或 JSON 数组 [{...}, {...}]'></textarea>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:12px; color:var(--text-muted);">自动按 ID 或英文标题去重，安全增量合并</span>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('batchImportModal')">取消</button>
+        <button type="button" class="btn btn-primary" onclick="executeBatchImport()">✅ 增量合并导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 综述导出 & AI 写作助手弹窗 -->
+<div class="modal-backdrop" id="synthesisModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2>✍️ Word 论文综述素材 & AI 辅助写作生成器</h2>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('synthesisModal')">✕ 关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="generateSynthesis('review')">模式A：研究现状与 Gap 综述骨架</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('method')">模式B：方法架构与复现边界对照</button>
+        <button type="button" class="btn btn-terracotta-soft btn-sm" onclick="generateSynthesis('ai_prompt')">✦ 模式C：生成防幻觉 AI 润色 Prompt</button>
+      </div>
+      <textarea id="synthesisOutput" class="output-box" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:12px; color:var(--text-muted);">支持直接复制到 Word，或把模式C发给 AI 润色成学术段落</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="downloadWordDoc()">📄 下载 Word 文档 (.doc)</button>
+        <button type="button" class="btn btn-primary" onclick="copySynthesis()">📋 一键复制到剪贴板</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 全屏图片灯箱 -->
+<div class="lightbox-overlay" id="imageLightbox" onclick="if(event.target===this) closeLightbox()">
+  <div class="lightbox-toolbar">
+    <span>🔍 滚轮缩放 · 按住拖拽平移</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="resetLightboxZoom()">重置 100%</button>
+    <button type="button" class="btn btn-danger-soft btn-sm" onclick="closeLightbox()">✕ 关闭</button>
+  </div>
+  <img id="lightboxImg" src="" alt="全屏图表预览" />
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+/* ==========================================================================
+   科研文献深度精读与证据审计工作台 v1.0.0 - 跨学科精读提示词与数据配置
+   ========================================================================== */
+
+const AI_PARSE_PROMPT_TEMPLATE = `请你作为一名严苛的学术审稿人与文献证据审计专家，深度阅读我提供的论文 PDF，并严格按照下方的 JSON 结构输出一份**零废话、高密度、可溯源**的文献精读档案。
+
+【核心输出铁律（必须严格遵守）】
+1. **分条去水原则**：所有长文本字段（s1、s2、s3a、s3b、s3c、missingInfo、s5、s6、s7、reviewer3、s8）必须使用“① ... ② ... ③ ...”分条列出，严禁写散文式长段落，严禁出现“取得了显著效果”“具有较高参考价值”等空洞套话。
+2. **学科自适应提取具体实体（严禁脑补编号）**：
+   - 若论文涉及**数值仿真/能源与工程系统**（如 TRNSYS、Fluent、EnergyPlus 等）：\`s3b\` 必须列出原文明确给出的所有仿真组件编号（如 Type 71、Type 227 等）、控制阈值/PID 设定、外部性能数据文件（如 .dat）依赖，以及实验验证的具体误差指标（相对误差、RMSE、MBE）。**凡原文未明确写出编号的模块或控制器，严禁凭经验自行补充，须注明“原文未指明Type号”（若作经验推测必须加 \`[AI推测]\` 前缀）并写入 \`missingInfo\`**。
+   - 若论文涉及**人工智能/算法模型**：\`s3b\` 必须列出核心网络模块名、数据集名称与规模、关键超参数、基线对比与消融实验提升幅度。
+   - 若论文涉及**实验科学/理化/经管实证**：\`s3b\` 必须列出实验装置/样本量、自变量与因变量、对照组设置及统计检验显著性。
+3. **强制精确页码与矛盾核查**：每一个关键数值、结论、公式或图表，都必须在括号内严格核对并标注 PDF 物理页码，例如 \`(PDF p.5 / Fig.3)\` 或 \`(PDF p.9 / Table 5)\`。若发现原文正文与表格数值自相矛盾（如正反写反、计算错误），必须在 \`missingInfo\` 中以 \`[原文矛盾]\` 明确标注。
+4. **证据卡优先级排序 (\`evidences\`)**：提取 3～5 条最关键的 Claim–Evidence–Location 证据卡，**把证据强度最高、最核心的 2 条主实验/实测结论放在最前面**（工作台的“Bento 一页结论卡”会自动置顶展示前 2 条）。
+5. **四层来源标签隔离 (\`s5\`)**：机制分析的每一条必须以 \`[原文事实]\`、\`[作者解释]\`、\`[AI推断]\` 或 \`[待验证假说]\` 开头。**\`[作者解释]\` 必须严格忠实于作者在原文中给出的机理解释并标注页码，严禁把 AI 自己的物理推理冒充为 \`[作者解释]\`**。
+6. **边界极值与缺失即声明 (\`s7\` & \`missingInfo\`)**：
+   - 对于参数优化类文献，\`s7\` 必须检查“最优参数组合”是否落在设定水平范围的上下边界上（是否存在单调无拐点问题）以及参数之间是否存在水平设计耦合。
+   - 凡复现该研究必须用到但原文未披露的参数、边界条件、样本文件或代码细节，必须在 \`missingInfo\` 中逐条写出并标注 \`[原文未披露]\`。
+
+【铁律 7｜三槽总结提取（顶层字段 "kpi"，最高优先级）】
+规则 0｜类型先行：输出 kpi 前必须先在 kpi.type 声明论文类型，五选一：
+sim（仿真/数值优化）、exp（实验/临床试验/观测实证）、review（综述/Meta 分析）、mech（机理/理论/方法学）、social（社科/经管/问卷）。三槽的判定标准由类型决定，跨类型套用判定标准即为违规。
+槽 1｜headline（最硬结论）：全文最能站得住的单一主张，num 为其量化表达（sim 取终值；exp 写效应量+方向+显著性；review 写证据共识度或合并效应量；mech 允许定性主张但须标定位；social 写因果效应量+识别方法名）。禁止把 ANOVA 贡献率、方差解释力等统计量当 headline；找不到原文页码的数字禁止输出。
+槽 2｜grounds（证据的代价）：该结论的可信度建立在什么之上（sim 写校验口径与覆盖；exp 写样本量/盲法/对照；review 写检索库与纳入篇数；mech 写理想化条件；social 写识别策略与代表性）。本槽不允许 null。
+槽 3｜limits（失效边界）：该结论在哪里不成立、未验证、禁止外推（① 参数是否落边界；② 覆盖缺口；③ 未计量成本/未验证假设）。原文承认标 [原文事实]，推理标 [AI推断]。本槽不允许 null。
+格式铁律：num 只放一个数（含单位，无单数可为 null）；label 放指标名；context 放语境与页码 (PDF p.X / Table X)。
+
+【JSON 输出格式（请直接输出合法 JSON，不要附带任何多余解释）】
+{
+  "kpi": {
+    "type": "sim | exp | review | mech | social",
+    "headline": { "num": "单一量化数值（含单位）", "label": "指标名", "context": "语境与对比基线（PDF p.X）" },
+    "grounds":  { "num": "校验/样本量关键数 或 null", "label": "证据代价标签", "context": "校验口径/覆盖范围（PDF p.X）" },
+    "limits":   { "num": "边界数 或 null", "label": "失效边界标签", "context": "[原文事实] ...；[AI推断] ..." }
+  },
+  "titleZh": "中文标题 / 组会通俗译题",
+  "titleEn": "Original English Title",
+  "authors": "第一作者, 通讯作者(通讯) 等 | 机构名称",
+  "journal": "期刊全称（分区/级别，未在原文披露则注明需外部数据库核验）",
+  "yearDoi": "发表年份 | DOI号",
+  "category": "SCI 或 CN（英文期刊填 SCI，中文期刊填 CN）",
+  "status": "DONE",
+  "stars": "★★★★★（按对科研与方法复现的参考价值打3~5星）",
+  "tags": "#方法_数值仿真 #方法_实验验证 #强证据（用空格分隔3~6个通用检索标签）",
+  "oneLiner": "【一句话定位】针对[具体研究对象/痛点]，采用[核心方法/工具]，解决了[关键科学或工程问题]，实现[核心量化结果与约束边界+页码]。",
+  "s1": "① 核心科学问题（Scientific Question）；② 关键考核指标。",
+  "s2": "① 前人研究进展与边界；② 本文填补的核心 Research Gap（明确优化目标数量与范围）。",
+  "s3a": "① 研究对象与系统拓扑 / 整体方法架构（标注 Fig.X 页码）；② 边界条件与运行/实验工况。",
+  "s3b": "① 原文明确给出的核心组件/模型模块/实验装置清单（未指明编号处注明）；② 模型验证方法、覆盖时段与具体误差指标（标注页码）。",
+  "s3c": "① 核心变量水平设置 / 运行控制逻辑与切换阈值；② 优化算法或统计分析方法（如存在水平联动需注明）。",
+  "missingInfo": "① [原文未披露] 复现缺失的关键参数/样本文件/代码细节1；② [原文矛盾] 正文与表格不一致处（如有）。",
+  "evidences": [
+    {
+      "claim": "核心主张1（最硬核的主结论）",
+      "evidence": "直接量化数据与对比基准（如：集热面积方差贡献率达 71.88%，热泵单机容量贡献率 27.12%）",
+      "location": "PDF p.X / Table X / Fig.X",
+      "strength": "强（统计方差分析量化 / 大样本实测）",
+      "canProve": "该数据严格成立的前提条件与结论边界",
+      "cannotProve": "该数据不能外推或未能证明的方面"
+    },
+    {
+      "claim": "核心主张2（第二条关键结论）",
+      "evidence": "具体数值证据",
+      "location": "PDF p.X / Fig.X",
+      "strength": "中/强",
+      "canProve": "能证明的范围",
+      "cannotProve": "不能证明的范围"
+    }
+  ],
+  "figAudit": "① Fig.X（页码）：值得精读的原因；② Table Y（页码）：值得精读的原因。",
+  "s5": "[原文事实] 客观观测到的规律与数据关联（标注页码）。\n[作者解释] 严格忠实于原文的作者物理/理论机制解释（标注页码）。\n[AI推断] 基于跨文献视角的补充推理或待验证机制路径。",
+  "s6": "① 结论1（绑定具体数值 + 原文精确页码）；② 结论2（绑定具体数值 + 原文精确页码）。",
+  "s7": "① 局限性1（边界极值/工况/样本/假设约束）；② 局限性2。",
+  "reviewer3": "Q1：针对方法/假设/边界极值的尖锐质疑；Q2：针对对照公平性/工况覆盖的质疑；Q3：针对工程经济性/外推性的质疑。",
+  "s8": "① 可复用观点/论证逻辑；② 可复用组件/算法/实验范式；③ 可延伸的新课题切入点。"
+}`;
+
+const DEFAULT_PAPERS = [
+
+  {
+    id: 'demo_eng_1',
+    kpi: {
+      type: 'sim',
+      headline: {
+        num: '37.26%',
+        label: '太阳能保证率（年运行能耗 −12.45%）',
+        context: 'A5B3C5D1 较原设计 19.52% 提升 +17.74 pct，年能耗由 454,619 降至 398,020 kWh（PDF p.10-11 / Fig.7-8）'
+      },
+      grounds: {
+        num: '91 天实测 · 误差 ≤10.51%',
+        label: '供暖季实测校验与月电耗相对误差',
+        context: '仅覆盖供暖季（2023.12–2024.02），冷凝器温差误差 ≤1.24%；余热与用水负荷均按稳态恒定处理（PDF p.5-6 / Fig.4-5）'
+      },
+      limits: {
+        num: '96.6%',
+        label: '屋顶边界占用（最优组合卡边界）',
+        context: '[原文事实] 850/880 m² 逼近上限且单调无拐点，夏季未校验（PDF p.6,8-10）；[AI推断] 未计改造初投资（约35-52万），静态回收期约 10-15 年'
+      }
+    },
+    titleZh: '多热源耦合洗浴热水系统优化研究（空压机余热 + 太阳能 + 空气源热泵）',
+    titleEn: 'Optimization study of a multi-heat source coupled bathing hot water system',
+    authors: 'Yunxin Huang, Jinghui Luo (通讯), Yongchang Zhou 等 | 河北工程大学',
+    journal: 'Case Studies in Thermal Engineering（分区需外部数据库核验）',
+    yearDoi: '2024 | 10.1016/j.csite.2024.105439',
+    category: 'SCI',
+    status: 'DONE',
+    stars: '★★★★★',
+    tags: '#方法_数值仿真 #方法_实验验证 #TRNSYS建模 #正交优化 #强证据',
+    components: ['Type 71', 'Type 4c', 'Type 227', 'Type 39', 'Type 3b'],
+    oneLiner: '针对河北某矿区4600m²澡堂恒温洗浴热水需求，构建“空压机余热+真空管太阳能+空气源热泵”三源TRNSYS模型，经91天供暖季实测校验后，用田口L25(5⁴)正交法在设定水平范围内筛出最优参数组合（850m²集热器/45kW单台热泵，两者均落在约束边界），使太阳能保证率升至37.26%、年运行能耗降12.45%（PDF p.1,8-10）。',
+    s1: '① 矿区澡堂洗浴热水负荷集中（2000人/日，日耗洗浴热水约200m³）且全天候运行，单一热源运行能耗高、供热稳定性差；② 在空压机余热—太阳能—空气源热泵三源耦合系统中，集热器面积、安装倾角、储热水箱容积、单台热泵制热量四项参数对年运行能耗的贡献如何排序？在给定水平范围内哪一组组合能耗最低？（PDF p.1,3,7-9）',
+    s2: '① 空压机压缩过程约80%能量以热散失，但既有余热回收研究多为单一热源或与一种热源耦合（如水源热泵、太阳能），三源耦合罕见；② 既有热泵系统容量优化多只回答“哪个参数值更好”，未给出各因素对目标函数的相对贡献率与量级；本文为运行能耗单目标优化，经济性仅作事后电费折算，未纳入优化目标（PDF p.1-2,10）。',
+    s3a: '① 梯级串联+缓冲水箱解耦架构：10℃软化井水先经空压机余热回收机组与15m²板换预热进入空压机房储热水箱，再泵入30m³太阳能蓄热水箱二次升温，经30m³溢流水箱自然流入120m³浴池（PDF p.3-4 / Table 1 / Fig.2）；② 水温不足时由11台50kW空气源热泵并联补热（PDF p.3-4）。',
+    s3b: '① TRNSYS组件清单：Type 71真空管集热器（448m²/倾角9°/截距效率0.75）、Type 4c储热水箱（30m³）、Type 227空气源热泵（11×50kW）、Type 39变液位浴池水箱（120m³）、Type 3b水泵；空压机余热由Eq.(1)计算产水量后按恒定供热等效输入（原文未指明时间表模块Type号，[AI推测]可能使用Type 14h模块）（PDF p.3,5-6 / Fig.3）；② 91天实测校验（2023.12.01-2024.02.29）：冷凝器进/出口温度最大相对误差1.24%/1.16%，12/1/2月耗电量相对误差分别为5.75%/10.51%/5.38%（PDF p.5-6 / Fig.4-5）。',
+    s3c: '① 控制逻辑：供热不足时空气源热泵侧采用PID控制器（原文未指明Type号，[AI推测]可能为Type 23）依据水温传感器动态启停11台机组；② 优化算法：Minitab生成田口L25(5⁴)正交试验（4因素5水平：集热面积450-850m²、倾角26-46°、水箱27-51m³、单台热泵45-65kW），结合极差分析、ANOVA方差贡献率与望小信噪比(SNR)寻优（PDF p.5,7-10 / Table 2-5）；③ [设计耦合提示] 储热水箱容积水平（27/33/39/45/51m³）按60 L/(m²·d)与集热面积联动推算，二者在设计上不独立，ANOVA中水箱0.78%的贡献率可能部分被集热面积吸收（PDF p.8 / Table 2）。',
+    missingInfo: '① [原文未披露] Type 227空气源热泵外部性能数据文件（.dat）具体参数、当地气象文件站点与年份；② [原文未披露] 空压机余热与四班倒用水负荷的逐时波动曲线（均简化为稳态恒定）、时间表与PID控制器的具体Type号、PID整定参数及11台机组轮换启停死区（PDF p.5-6）；③ [原文未披露] Table 3中能耗列（40.14-48.50 kW·h）的统计口径（与年运行能耗454,619 kWh即日均约1245 kWh相差约26倍，不影响相对排序但无法复核绝对基准）；④ [原文矛盾] PDF p.10正文贡献率排序把B（0.19%）与D（27.12%）数值互换，以Table 5与p.11结论(2)为准；⑤ [原文矛盾] Table 6中CO₂（56,498.43 kg）与SO₂（1,699.97 kg）年减排量算错，按56,599 kWh×0.997/0.03复算，应以p.11结论(3)的56,429.20 kg与1,697.97 kg为准；⑥ [原文存疑] Eq.(2)望小SNR公式中n误写为正交组数25而非重复次数1（导致SNR整体偏移约-13.98 dB，但不影响主效应曲线形状与选优）。',
+    evidences: [
+      {
+        claim: '田口正交筛出的边界最优组合可显著提升太阳能保证率并降低年运行能耗',
+        evidence: '最优组合A5B3C5D1（850m²集热器 / 36°倾角 / 51m³水箱 / 45kW×11台热泵，未出现在25组正交表中）回代TRNSYS后，太阳能保证率由19.52%升至37.26%（+17.74个百分点），年运行能耗由454,619降至398,020 kWh（-12.45%，年省电费约3.4万元）',
+        location: 'PDF p.10-11 / Fig.7-8',
+        strength: '中（基于91天实测校验模型的全年仿真回代结果）',
+        kpi: {
+          eyebrow: 'OUTCOME · 系统产出',
+          num: '37.26%',
+          label: '太阳能保证率（较原设计 19.52% 提升 +17.74 pct，PDF p.10）'
+        },
+        canProve: '在该仿真模型与给定负荷下，将参数推至测试边界角可比原配置（448m²/9°/30m³/50kW）降低12.45%年运行电耗',
+        cannotProve: 'A5（850m²逼近屋顶880m²）与D1（45kW为最大小时需求下限）均卡在物理/可靠性边界，测试区间内无极值拐点，不代表全局最优或全生命周期经济最优'
+      },
+      {
+        claim: '集热器面积与空气源热泵单机容量是主导系统运行能耗的关键敏感参数',
+        evidence: 'ANOVA方差贡献率显示：集热器面积贡献率71.88%（F=7710.23, P<0.001），单台热泵制热量贡献率27.12%（F=2909.56, P<0.001），两者合计99.00%；加上储热水箱0.78%（F=83.55, P<0.001）后达99.78%，集热倾角仅0.19%（F=20.95, P=0.006），误差项0.02%',
+        location: 'PDF p.9 / Table 4-5',
+        strength: '强（极差与ANOVA双路统计量化，误差项仅0.02%）',
+        kpi: {
+          eyebrow: 'COST · 能耗代价',
+          num: '−12.45%',
+          label: '年运行能耗降幅（454,619→398,020 kWh，年省约3.4万元 @0.6元/kWh）'
+        },
+        canProve: '在450-850m²、45-65kW、27-51m³、26-46°设计空间内，集热面积的边际节能贡献远大于热泵容量、水箱容积与倾角',
+        cannotProve: '不能证明该排序在屋顶面积上限（880m²）外成立；且水箱水平按60 L/(m²·d)随集热面积联动设定，二者非完全正交独立'
+      },
+      {
+        claim: 'TRNSYS五组件模型在供暖季能够较好复现冷凝器进出口温度与月累计耗电量',
+        evidence: '2023.12.01-2024.02.29共91天实测比对：冷凝器进口温度实测40.40-43.12℃ vs 模拟40.78-43.01℃（最大相对误差1.24%），出口实测49.06-51.51℃ vs 模拟49.07-50.99℃（最大相对误差1.16%）；12/1/2月耗电量相对误差分别为5.75%/10.51%/5.38%',
+        location: 'PDF p.6 / Fig.4-5',
+        strength: '中（双口径供暖季实测校验，1月10.51%偏差由突降大雪解释）',
+        kpi: {
+          eyebrow: 'BOUNDARY · 约束边界',
+          num: '96.6%',
+          label: '屋顶面积占用（850/880 m²；热泵45 kW贴13 t/h下限，回收期约10-15年[AI推断]）'
+        },
+        canProve: '模型在供暖季及该矿区洗浴负荷模式下对水温与月累计电量的预测误差在6%-11%量级',
+        cannotProve: '未覆盖夏季与过渡季工况，也未验证逐时功率曲线与水温分层细节'
+      },
+      {
+        claim: '优化方案的经济与环境收益可量化但强度有限，且原文Table 6存在计算错误',
+        evidence: '节电56,599 kWh按0.6元/kWh折算年省约33,959元；按排放因子0.997 kg CO₂/kWh折算年减排56,429.20 kg（结论段数值正确），但Table 6误写为56,498.43 kg；且未计入集热面积+402m²与水箱+21m³的初投资，按常见市场价格粗估改造费用35-52万元，静态回收期约10-15年',
+        location: 'PDF p.10-11 / Table 6 / 结论(3)',
+        strength: '弱（排放因子线性折算，未含初投资与折现，且Table 6数值有误）',
+        canProve: '按给定电价与排放因子，节电量对应的运行费节省与减排量级',
+        cannotProve: '不能证明"经济可行"（未计初投资与全生命周期成本）；不能作为碳资产计量依据（取决于电网边际电源）'
+      }
+    ],
+    figAudit: '① Fig.2（PDF p.4）：完整展示空压机余热—太阳能—空气源热泵三源梯级预热与溢流水箱解耦水力拓扑，是复现建模的起点；② Fig.3（PDF p.5）：TRNSYS五组件（Type 71/4c/227/39/3b）仿真连线图；③ Table 4 & Table 5（PDF p.8-9）：给出各水平均值单调序列与贡献率排序（71.88%/27.12%/0.78%/0.19%），是识别“最优值卡边界”的关键依据；④ Fig.8（PDF p.10-11）：优化前后运行能耗对比（注：原文Fig.8图注疑误复制了Fig.7的SNR主效应图注）。',
+    s5: '[原文事实] 集热面积从450增至850m²，五水平能耗均值从47.02单调降至41.80 kWh（无拐点）；单台热泵容量从45增至65kW，均值从42.60单调升至45.86 kWh；水箱容积前四水平（27-45m³）均值几乎持平（44.59→44.10），仅51m³时突降至43.06 kWh（PDF p.8-10 / Table 4 / Fig.8）。\n[作者解释] 集热面积的主导作用源于其作为清洁可再生热源的属性——扩大面积直接提高系统热输出与效率，减少对辅助热源与电力的依赖，从而显著降低运行能耗（PDF p.10）；热泵容量越小越省能，是因为PID可依据水温动态启停11台机组，而热泵侧主要能耗关联的是循环泵（PDF p.10）。\n[AI推断] 热泵容量对能耗的影响可能主要通过“部分负荷率→循环泵运行时长与启停频次”传导，而非压缩机本体效率；水箱在51m³才突降提示可能存在吸收午间集热峰值的容量阈值；此外，空压机余热承担基础温升并抬高水箱初温，可能使太阳能与热泵工作在更高能效区间，但原文未提供逐时水箱温度与泵运行小时数等中间量，上述路径均待验证。\n[待验证假说] 倾角贡献仅0.19%且P=0.006不显著，可能因邯郸地区散射辐射占比高、且真空管集热器对倾角不敏感，需“倾角-月得热量”中间量曲线才能验证；若该假说成立，则原设计倾角9°（不在26-46°测试范围内）反而可能是合理的。',
+    s6: '① 太阳能集热面积（71.88%）与空气源热泵单机容量（27.12%）是主导系统运行能耗的关键参数，储热水箱（0.78%）与集热倾角（0.19%）影响极小（PDF p.9 / Table 5）；② 在设定水平范围内筛出的组合A5B3C5D1（850m²集热+36°倾角+51m³水箱+45kW×11台热泵）可使太阳能保证率由19.52%升至37.26%、年运行能耗由454,619降至398,020 kWh（-12.45%），年省运行电费约3.4万元（PDF p.10-11 / Fig.7-8）。',
+    s7: '① [边界组合局限] 三个最优分量中两个卡在边界：集热面积850m²逼近屋顶可用上限880m²（96.6%），单台热泵45kW是最大小时热水需求（13 t）对应的可靠性下限；Table 4均值序列显示集热面积单调递减、热泵容量单调递增，测试区间内无极值拐点，故“最优组合”实为边界组合，真极值可能在设计空间外（PDF p.8-10 / Table 4）；② [校验季节局限] 实测校验仅覆盖2023.12.01-2024.02.29（供暖季91天），夏季与过渡季未校验，全年能耗降幅（-12.45%）建立在“夏季同样准确”的未验证假设上（PDF p.5-6）；③ [倾角范围局限] 原设计集热倾角为9°，而田口水平设为26-46°（纬度±10°），原设计值不在测试范围内，无法解释现状为何用9°（PDF p.3,8）；④ [单目标与稳态假设] 空压机余热与四班倒用水负荷均按稳态恒定处理，忽略用气波动；且仅优化运行能耗单目标，未计集热器与水箱扩容的初投资及回收期（PDF p.6,10）。',
+    reviewer3: 'Q1：Table 4显示集热面积与热泵容量的最优值均落在设定范围边界且单调无拐点，且水箱容积按60 L/(m²·d)随集热面积联动设定，如何证明A5B3C5D1是真正的能量极值而非物理/可靠性边界约束下的端点组合？Q2：空压机存在加载/卸载周期，且实测校验仅覆盖供暖季3个月，若引入动态余热波动并补充夏季工况校验，全年节能12.45%的结论与四因素贡献率排序是否依然稳健？Q3：集热面积由448m²扩至850m²（+90%）、水箱由30m³扩至51m³（+70%）需增加数十万元初投资，而年运行电费仅省约3.4万元（静态回收期超10年），在全生命周期经济性上是否真正可行？',
+    s8: '① TRNSYS组件复用：Type 71（集热器）+ Type 4c（水箱）+ Type 227（空气源热泵）+ Type 39（变液位水箱）+ Type 3b（水泵）五组件闭环可直接复用于三源热泵热水系统建模（PDF p.5 / Fig.3）；② 实验设计避坑：可先用L25正交试验+极差/ANOVA/SNR三段式快速筛选主导设计变量，但设置水平时必须让集热面积与水箱容积正交独立（固定面积单独扫水箱），避免水平耦合污染ANOVA贡献率；③ 课题切入点：把“单目标运行能耗”升级为“运行能耗+初投资回收期+碳排放”多目标优化，并引入动态余热波动、集热温差/热泵启停死区控制策略及峰谷分时电价；④ 文献追踪：Ref.[15]（Wang K, Zhao D, Luo J等, Renew. Energy 39(11) 2021, 1463-1469）为同课题组前作——邯郸公共浴室太阳能+污水源热泵两源系统+田口法+SFEC指标，可对比两源与三源的方法差异；Ref.[13]（Alexis T S等, Energy Convers. Manag. 2024, 300）为Taguchi-GRA多目标优化范本，正是本文缺失的多目标那一环。'
+  },
+  {
+    "id": "p2",
+    "kpi": {
+      "type": "sim",
+      "headline": {
+        "num": "42.6%",
+        "label": "年运行成本降幅（Mode 1 vs 纯电热）",
+        "context": "三源互补年运行成本 13,212.43 元（较纯电热 22,999.19 元省 9,786.76 元），静态回收期 1.64 年（PDF p.12-14 / Table 6-7）"
+      },
+      "grounds": {
+        "num": "全局误差 2.0%~8.9%",
+        "label": "实验台校验与全年仿真",
+        "context": "含热泵(2.7%~5.7%)与太阳能(3.5%)分系统实测校验，步长 0.1 h 全年 8760 h 仿真；假设忽略管道散热损失（PDF p.4,8-9 / Fig.7-10）"
+      },
+      "limits": {
+        "num": null,
+        "label": "稳态管道假设与燃煤环保约束",
+        "context": "[原文事实] 忽略管道散热致 13 h 后太阳能误差扩大，经济性未计折现率且缺物料品质实验（PDF p.4,7-8）；[AI推断] 辅助热源为燃煤炉，在清洁供暖政策区受限"
+      }
+    },
+    "category": "SCI",
+    "status": "DONE",
+    "stars": "★★★★★",
+    "titleZh": "基于TRNSYS的联合干燥多热源互补系统运行性能研究（太阳能+热泵余热回收+燃煤炉）",
+    "titleEn": "Research on operation performance of multi-heat source complementary system of combined drying based on TRNSYS",
+    "authors": "Yuejin Yuan, Kaikun Ma, Yingying Xu, Lijia Yang, Yan Li, Xi Lin, Yueding Yuan (通讯) | 陕西科技大学 & 湖南财政经济学院",
+    "journal": "Renewable Energy（中科院一区/二区 Top）",
+    "yearDoi": "2022 | 10.1016/j.renene.2022.05.001",
+    "tags": "#场景_联合干燥 #余热_干燥排风热泵回收 #余热_烟气余热 #TRNSYS建模 #C++自定义Type #有实测验证 #强证据",
+    "oneLiner": "面向果蔬热风-真空联合干燥，构建“太阳能+空气源热泵(回收排风余热)+燃煤炉”三源TRNSYS动态仿真模型（含C++自编Type 276），经实验验证误差2.0%~8.9%，评估全年性能与经济回收期。",
+    "s1": "果蔬传统单一热风干燥能耗高、品质差、高温高湿废气直接排放无余热回收；真空干燥低温低压能耗高、周期长；太阳能单独干燥受天气限制，亟需多热源互补与热风-真空联合干燥系统（PDF p.1-3）。",
+    "s2": "现有多热源互补研究多集中在建筑供暖与生活热水，针对果蔬热风-真空联合干燥的多热源（太阳能+热泵+燃烧炉）TRNSYS动态仿真、全年运行预测及全生命周期经济对比研究尚属稀缺（PDF p.2-3）。",
+    "s3a": "双末端+三热源解耦：热风干燥由热泵(YG-KRK-14-II，蒸发器回收干燥室排风余热、冷凝器加热新风)与燃煤炉烟气-空气换热器供给热风；真空干燥由太阳能集热器-太阳能水箱与燃煤炉夹套-燃烧炉水箱两套独立循环分别供热水，不足时启电辅热（PDF p.3-4 / Fig.1 & Fig.2）。",
+    "s3b": "TRNSYS组件（PDF p.5 / Table 1 & Fig.3）：Type 109-TMY2（西安气象参数，METEONORM生成）、Type 538（太阳能集热器，8.5 m²）、Type 665-1（空气源热泵，按厂家样本比例缩放）、Type 276（C++自编燃煤炉双热利用模块，实现热水+烟气热平衡）、Type 91（烟气-空气换热器）、Type 682（热水负荷）、Type 693（热风负荷）、Type 25c（结果输出）。全年步长0.1 h（PDF p.9）。模型验证：全局多热源实验对比误差2.0%~8.9%（PDF p.8 / Fig.7）；太阳能出水最高温度实测65.9℃ vs 模拟68.3℃，误差3.5%（PDF p.8 / Fig.9）；热泵系统相对误差2.7%~5.7%（PDF p.9 / Fig.10）。",
+    "s3c": "分段温控联合干燥与6模式对比：采用50℃热风(前4 h，热泵供热)→70℃热风(第4~5 h，燃煤炉供热)→70℃真空干燥(第6 h及夜间，太阳能+燃煤炉供热水)的6 h循环（每天4次，PDF p.7 / Fig.6）；对比表2中Mode 1~6共6种热源组合（PDF p.6 / Table 2），并基于环境温度敏感性分析优化昼夜/雨天热源匹配策略（PDF p.13-14）。",
+    "missingInfo": "① [原文未披露] Type 665-1空气源热泵所调用的厂家外部性能数据文件(.dat)样本点与缩放系数；② [原文未披露] Type 276（C++自编燃煤炉模块）的源代码及内部传热经验系数；③ [原文未披露] 管道忽略了散热与沿程阻力损失（假设i & iii，PDF p.4），导致13 h后太阳能系统模拟与实测误差增大（PDF p.8）；④ [原文矛盾] 不确定度公式Eq.(2)（PDF p.7）三项偏导均错写成了对X₁求偏导。",
+    "evidences": [
+      {
+        "claim": "所建三源联合干燥TRNSYS模型具有较高的工程预测精度",
+        "evidence": "全局多热源验证中，平均温度、日辐照、耗电量、耗煤量、总供热量与热效率的实测与模拟相对误差范围为2.0%~8.9%（其中耗电量误差7.7%、耗煤量误差7.2%、总供热量误差2.0%、热效率误差2.03%）；热泵子系统误差2.7%~5.7%（COP约3.5）；太阳能8月4日出水峰值温度实测65.9℃ vs 模拟68.3℃（误差3.5%）。",
+        "location": "PDF p.8-9 / Section 4.1 / Fig.7, Fig.9, Fig.10",
+        "strength": "强（全局+分系统实验台实测对比，附不确定度分析Table 3）",
+        "canProve": "TRNSYS模型在50℃/70℃/70℃典型联合干燥工况下的热力与能耗预测可靠性。",
+        "cannotProve": "不能证明未验证的极端连续阴雨或高湿结霜工况精度，且13 h后因忽略管道散热导致太阳能温差误差扩大。"
+      },
+      {
+        "claim": "热泵与太阳能系统全年性能受季节（环境温度）影响显著，加装电辅热会拉低热泵系统COP",
+        "evidence": "无电辅热时热泵年输出热风温度37.8~53.6℃，月均COP在2.4~3.62之间（6-8月最高约3.6，PDF p.10,13 / Fig.15, Fig.16b）；加装电辅热维持≥50℃后，冷季辅助电耗0~474.4 kWh/月，系统COP显著下降（1月降至约1.8，见Fig.16b趋势）。太阳能水箱5-8月可维持≥60℃（最高84.2℃），7月辅助电耗仅3.5 kWh，而1月高达78.2 kWh。",
+        "location": "PDF p.10-11, 13 / Section 4.2 & 4.4 / Fig.13-16",
+        "strength": "强（全年8760 h、步长0.1 h动态仿真统计）",
+        "canProve": "环境温度是影响太阳能与空气源热泵全年能效及辅热电耗的主导因素。",
+        "cannotProve": "曲线图Fig.16b中冬季加电辅热后的精确月度COP数值未在正文中逐一列出，仅能读取趋势与1月约1.8的近似值。"
+      },
+      {
+        "claim": "Mode 1（太阳能+热泵+燃煤炉三源互补）在年运行成本、碳排放与投资回收期上全面最优",
+        "evidence": "Mode 1年运行成本13212.43元（较Mode 5纯电热22999.19元降低42.6%，年省9786.76元；较Mode 6纯燃煤炉16581.7元年省3369.27元）；年碳排放18943.97 kg（较Mode 6的28317.26 kg降低33.1%）；相对电热和燃煤炉系统的静态投资回收期分别为1.64年和3.29年（初投资增量分别为16100元和11100元）。",
+        "location": "PDF p.12-14 / Section 4.3 / Fig.19, Table 6 & Table 7",
+        "strength": "中（基于TRNSYS全年仿真与当地电价0.725元/kWh、煤价550元/t静态核算）",
+        "canProve": "在给定西安气象与能源价格边界下，三源互补模式相比单源电热或燃煤具有显著经济与减碳优势。",
+        "cannotProve": "未考虑设备折旧贴现率（动态回收期）及不同地区电价/煤价大幅波动的敏感性；且燃煤炉在部分环保严控地区可能受政策限制。"
+      }
+    ],
+    "figAudit": "必留3张图：① Fig.1（PDF p.3）：完整展示三源+热风/真空双干燥末端原理；② Fig.3（PDF p.5）：完整展示TRNSYS仿真拓扑与Type 276连接；③ Fig.19（PDF p.13）：直观对比Mode 1~6全年电耗、煤耗、运行成本与碳排放。",
+    "s5": "[原文事实] 太阳能与热泵在冬季（1-3月、11-12月）辅助电耗剧增（热泵辅热高达474.4 kWh/月，太阳能辅热78.2 kWh/月），而燃煤炉热水出口可全年稳定在70℃（PDF p.10-11）。\n[作者解释] 环境温度降低导致太阳能集热温差散热增大、辐照不足，同时热泵蒸发侧空气温度低导致制热能力与COP下降；燃煤炉受环境温度影响小，在冷季或夜间/阴雨天接替供热可避免高耗电的电辅热拉低系统能效（PDF p.11,13-14）。\n[AI推断] 热泵在本系统中兼具“低品位环境空气取热+干燥室排风余热回收”双重作用，因此即便在较低环温下仍能维持2.4以上的月均COP，但一旦串联直接电加热，低品位电能直接产热（COP=1）会严重稀释综合能效。\n[待验证假说] 若将燃煤炉替换为生物质锅炉或空气源/燃气热泵并耦合相变蓄热，在严寒地区是否能在零燃煤条件下维持<2年的投资回收期，尚需补充仿真验证。",
+    "s6": "三源互补联合干燥TRNSYS模型经实验台验证误差仅2.0%~8.9%（Fig.7）；环境温度是影响系统性能的主导敏感因素，热泵月均COP为2.4~3.62（Section 4.4）；Mode 1三源互补相比其他模式最高可降低42.6%年运行成本和33.1%碳排放，相对电加热系统投资回收期仅1.64年（Table 7）。",
+    "s7": "【作者隐含局限】① 模型假设忽略了管道散热与阻力损失（PDF p.4），导致13 h后太阳能水温预测偏高（PDF p.8）；② 辅助热源采用燃煤炉，在清洁供暖/建筑供暖场景下存在环保与政策局限；③ 经济性采用静态投资回收期Eq.(3)，未计入资金时间价值（折现率）。\n【审稿人额外发现】① 不确定度公式Eq.(2)（PDF p.7）印刷有误，三项偏导均错写成了对X₁求偏导；② 缺少6种模式在相同干燥物料含水率曲线下的产品品质对比实验。",
+    "reviewer3": "1. 补充计入管道散热损失后的TRNSYS对比仿真，量化忽略散热对全年集热收益的高估幅度；\n2. 补充折现率下的动态投资回收期与碳税敏感性分析，并评估用清洁热源替代燃煤炉的可行性；\n3. 补充实际果蔬物料干燥动力学实验，验证Mode 1切换策略下的脱水速率与营养保留率。",
+    "s8": "① 建模复用：学习其在TRNSYS中用C++自编Type 276解决内置锅炉模块输出受限的思路，以及Type 665-1+Type 538+Type 91的组合方式；\n② 验证范式：可借鉴其“全局系统+各子系统分别实验对比+仪器不确定度Table 3”的完整验证结构；\n③ 课题切入点：将干燥末端替换为建筑供暖末端，把燃煤炉替换为工业余热/污水余热，研究建筑冬季多源防结霜切换策略。"
+  },
+  {
+    "id": "p3",
+    "kpi": {
+      "type": "sim",
+      "headline": {
+        "num": "13.59%",
+        "label": "全供暖季电耗降幅（SCOP 升至 3.43）",
+        "context": "全季电耗 89,314 vs 103,355 kWh，SCOP 由 2.96 升至 3.43（+15.89%；摘要笔误写反，以正文为准）（PDF p.4-5,7 / Fig.5-6）"
+      },
+      "grounds": {
+        "num": "样本拟合误差 ≤3.91%",
+        "label": "单体校验（缺少整机实测）",
+        "context": "热泵回归 R²=0.99961（功率均值误差 3.91%、制热 3.58%），DEST 算负荷 + TRNSYS 逐时仿真（PDF p.2-4 / Fig.3）"
+      },
+      "limits": {
+        "num": null,
+        "label": "缺整套系统实测与回水边界",
+        "context": "[原文事实] 无整套三源实测，未披露 TRNSYS Type 编号与管网回水温度/流量边界，Table 1 未计初投资（PDF p.2-5）；[AI推断] 默认回水余热零成本，若计热价经济优势将收窄"
+      }
+    },
+    "category": "SCI",
+    "status": "DONE",
+    "stars": "★★★★☆",
+    "titleZh": "集中供热管网回水余热辅助太阳能-空气源热泵供暖系统性能研究（源侧预热防结霜）",
+    "titleEn": "Performance of solar-air source heat pump heating system aided by district heat supply network research",
+    "authors": "Yin Liu (通讯), Chenyang Du, Zhaofeng Meng, Suiju Dong (通讯), Fan Zhang, Feijun Wu, Mingming Wang | 中原工学院 & 郑州热力集团",
+    "journal": "International Journal of Low-Carbon Technologies（SCI三/四区，OA）",
+    "yearDoi": "2023 | 10.1093/ijlct/ctad044",
+    "tags": "#场景_建筑供暖 #余热_管网回水余热 #控制_四模式切换 #优化_Hooke-Jeeves #冬季防结霜 #TRNSYS建模 #强证据",
+    "oneLiner": "针对郑州办公楼冬季供暖（306514 kWh），用DEST算负荷+TRNSYS建模“太阳能+空气源热泵+管网回水余热预热蒸发侧空气”四模式，Hooke-Jeeves优化集热面积(310 m²)，全季电耗降13.59%、SCOP升至3.43(+15.89%)。",
+    "s1": "北方城市新区远离市区导致集中供热管网覆盖不足，而单独采用空气源热泵在冬季低温高湿工况下结霜严重（郑州供暖季结霜时长占32.57%，1月高达299 h占40.1%，PDF p.2 / Fig.2），亟需利用现有集中供热管网回水余热辅助防结霜（PDF p.1-2）。",
+    "s2": "现有除霜方法（逆循环、热气旁通、超声波、高压静电场等）普遍存在能耗高或控制复杂问题，而利用城市高密度集中供热管网回水余热来预热空气源热泵蒸发器侧空气以防结霜的研究尚少（PDF p.2）。",
+    "s3a": "三热源并联水箱+蒸发器空气预热防霜拓扑（PDF p.2-3 / Fig.1）：太阳能集热器（经换热器与Pump 1/5）和空气源热泵（Pump 3）并联向蓄热水箱供热，水箱设定供水温度55℃，由Pump 4与混水阀供至办公楼末端；当满足结霜条件时，Pump 2将集中供热管网回水引入余热回收装置加热室外空气后再送入热泵蒸发器。",
+    "s3b": "建模工具：DEST软件计算郑州单体办公楼供暖负荷（11.15~次年3.15总负荷306514 kWh，峰值242 kW，PDF p.2）；TRNSYS搭建复合系统模型，热泵采用厂家实际数据拟合的多项式回归模型Eq.(1)（R²=0.99961）并加入结霜修正系数ε=0.9（Eq.2，传统无余热防霜需按268 kW选型，复合系统仅需242 kW，PDF p.2-3）。模型验证：用厂家样本数据对比模拟值，功率相对误差0.84%~8.46%（均值3.91%），制热量相对误差0.62%~6.39%（均值3.58%，PDF p.3-4 / Fig.3）。正文未明确报告具体TRNSYS Type编号。",
+    "s3c": "4种运行模式切换+Hooke-Jeeves寻优：模式1（仅太阳能，Pump 1,4,5）、模式2（仅ASHP，Pump 3,4）、模式3（结霜条件干球<5℃且RH>67%时启Pump 2用管网回水防霜）、模式4（太阳能+ASHP+管网回水全开，Pump 1~5；水箱>55℃时停热泵，PDF p.2,4）。优化采用Hooke-Jeeves算法以集热系统年成本Z（Eq.4，利率6%、寿命20年）最小为目标，优化集热面积、方位角、倾角与单位面积水箱容积（PDF p.4 / Fig.4）。",
+    "missingInfo": "① [原文未披露] 全文未报告所使用的具体 TRNSYS 组件 Type 编号（如集热器、水箱、热泵、控制器各自对应哪个Type）；② [原文未披露] 未给出集中供热管网回水的具体温度、流量边界以及余热回收换热器的传热面积/效率参数；③ [原文未披露] 未披露郑州当地峰谷电价、集热器单价等初投资明细数据，且缺少整套复合系统的现场实测验证；④ [原文矛盾] 论文Abstract与正文的百分比方向完全写反！Abstract误写为电耗高13.59%/SCOP低15.89%，而Section 5.1与Section 6均明确为降低13.59%（89314 vs 103355 kWh）和提升15.89%（3.43 vs 2.96），应以正文与结论为准；⑤ [原文矛盾] Eq.(4)年化成本公式写成了L⁻¹，且Fig.2、Fig.4、Fig.5的图题均错位复制了前文图题。",
+    "evidences": [
+      {
+        "claim": "Hooke-Jeeves算法成功收敛并确定了太阳能集热子系统的最优几何与容积配置",
+        "evidence": "以年费用Z最小为目标迭代约180步收敛，最优参数为：集热面积310 m²、单位面积水箱容积80 L/m²（即24.8 m³）、最佳倾角48.7°、最佳方位角2.9°；热泵模型与厂家样本对比功率平均误差3.91%、制热量平均误差3.58%（均<5%）。",
+        "location": "PDF p.3-4 / Section 3.2 & 4.2 / Fig.3 & Fig.4",
+        "strength": "中（基于厂家样本校验单体模型 + TRNSYS仿真寻优）",
+        "canProve": "在年成本Z最小目标下集热器与水箱的静态最优配置比例及热泵拟合精度。",
+        "cannotProve": "未公开设备单价明细，无法验证不同地区造价波动下的鲁棒性，且整套系统无实测数据校验。"
+      },
+      {
+        "claim": "管网回水余热防结霜显著提升了典型日及全供暖季的系统能效并降低了电耗",
+        "evidence": "典型日结霜时段（0:00-14:00）在6:00环温最低时改善最大（COP+15.3%，电耗-36.5%），余热装置运行期间平均COP提升13%、平均电耗降低35.9%；全供暖季（总供热量306514 kWh）复合系统耗电量89314 kWh较传统无防霜系统103355 kWh降低13.59%，SCOP由2.96升至3.43（提升15.89%），1月最冷月电耗降16.5%、SCOP升20.1%。",
+        "location": "PDF p.4-5, 7 / Section 5.1 & 6 / Fig.5 & Fig.6",
+        "strength": "强（TRNSYS全季逐时仿真量化结果，注意：原文Abstract把结果误写为电耗高13.59%/SCOP低15.89%，系作者摘要笔误，正文与结论均为降低/提升）",
+        "canProve": "在郑州气象与办公楼负荷下，用低品位热源预热蒸发器进风防结霜对全季SCOP的显著提升作用。",
+        "cannotProve": "未计入集中供热管网回水侧自身的水费/热价成本（假设回水余热免费获取）。"
+      },
+      {
+        "claim": "复合热源系统在运行成本和模糊综合环境友好度上优于煤/气/油锅炉，接近热电联产(CHP)",
+        "evidence": "年运行费用：复合系统7696美元（相对值1），燃煤锅炉9498美元（1.19），燃气锅炉18633美元（2.33），燃油锅炉44353美元（5.56），CHP 6786美元（0.85，复合系统仅高17.43%）；模糊数学环境友好度综合评分Z=(9.62, 5.89, 15.05, 9.10, 6.79)，复合系统（9.62）仅次于燃气锅炉（15.05），高出燃煤锅炉38.9%和CHP 29.5%。",
+        "location": "PDF p.5-7 / Section 5.2-5.3 & 6 / Table 1, Table 3 & Table 4",
+        "strength": "中（基于煤/气/油/电转换效率与排放因子表核算）",
+        "canProve": "按峰谷电价与污染物权重（NOx > 粉尘 > SO2 > CO2）评价时，复合系统兼具低运行费与较高环保性。",
+        "cannotProve": "未计入初投资折旧差异（仅对比了年运行费用Table 1），且未说明管网回水余热本身的热费分摊。"
+      }
+    ],
+    "figAudit": "必留3张图：① Fig.1（PDF p.3）：完整展示太阳能+ASHP+管网回水加热蒸发侧进风的三源防霜拓扑；② Fig.2（PDF p.3）：郑州供暖季逐月结霜小时数统计（总占比32.57%）；③ Fig.5（PDF p.5）：典型日逐时COP提升与功耗削减曲线。",
+    "s5": "[原文事实] 郑州供暖季结霜时长占32.57%（1月40.1%，PDF p.2）；加入管网回水预热蒸发侧进风后，1月电耗降16.5%、SCOP升20.1%，全季SCOP从2.96升至3.43（PDF p.5）。\n[作者解释] 管网回水余热提高了空气源热泵蒸发器侧进风温度，直接抑制了低温高湿下的结霜现象，并使热泵选型容量无需按结霜修正系数ε=0.9放大至268 kW，维持242 kW即可高效运行（PDF p.2-3）。\n[AI推断] 余热不直接进入供暖水箱，而是用来“预热热泵蒸发器进风”，这是一种“源侧热品位提升”耦合方式——即使回水温度较低（无法直接满足55℃供暖水需求），也能作为空气源热泵的防霜热源发挥高杠杆节能效果。\n[待验证假说] 若管网回水温度在严寒期波动较大或需收取低品位余热费，复合系统相对CHP的17.43%成本差距及Hooke-Jeeves最优集热面积（310 m²）是否会发生显著偏移，尚需敏感性分析。",
+    "s6": "采用DEST与TRNSYS构建的“太阳能+空气源热泵+管网回水预热防霜”复合系统，经Hooke-Jeeves优化集热面积310 m²后，全供暖季耗电量降至89314 kWh（比传统系统103355 kWh降13.59%），SCOP升至3.43（+15.89%，PDF p.5,7）；年运行成本7696美元低于煤/气/油锅炉，模糊环境评分9.62优于燃煤锅炉38.9%（Table 1 & Section 5.3）。",
+    "s7": "【论文隐含局限】① 仅对比厂家样本校验了热泵拟合公式，缺少整套三源系统的实验台实测验证；② 经济性对比（Table 1）只算了运行费用未算初投资，且默认管网回水余热零成本；③ 正文未披露具体的TRNSYS Type编号与管网回水边界参数。\n【审稿人额外发现（重要）】① 论文Abstract与正文的百分比方向完全写反了！Abstract写“power consumption was 13.59% higher... SCOP was 15.89% lower”，而Section 5.1与Section 6均明确为reduced by 13.59%（89314 vs 103355 kWh）和increased by 15.89%（3.43 vs 2.96），写综述引用时切勿直接抄Abstract的笔误；② Eq.(4)年化成本公式写成了L^-1，且Fig.2与Fig.4、Fig.5的图题均错位复制了前文图题（例如Fig.2图题写成了Verification of Power，Fig.4写成了Hour-by-hour COP）。",
+    "reviewer3": "1. 修正Abstract中13.59%与15.89%的“higher/lower”笔误及Fig.2/4/5的图题错位；\n2. 补充整套三源耦合系统的实验台实测验证数据及TRNSYS具体Type编号、管网回水温度/流量边界；\n3. 补充包含初投资折旧与管网余热收费情景的全生命周期年化总成本对比，而不仅是运行费用。",
+    "s8": "① 耦合思路复用：学到一种新思路——低品位余热（如20~30℃回水）不一定非要直接进供暖水箱，还可以用来“预热空气源热泵蒸发器进风”实现源侧防结霜；\n② 算法与指标复用：可借鉴其“结霜气象阈值判别（T<5℃ & RH>67%）+ 结霜修正系数ε=0.9 + 模糊综合环境评价（NOx>粉尘>SO2>CO2）”框架；\n③ 写综述避坑：引用该文时一定要用正文89314 vs 103355 kWh（降13.59%）和SCOP 3.43 vs 2.96（升15.89%），千万别踩作者Abstract笔误的坑！"
+  },
+  {
+    "id": "p5",
+    "kpi": {
+      "type": "sim",
+      "headline": {
+        "num": "27.9%",
+        "label": "年化总成本(ATC)降幅（供暖季 COP 4.20）",
+        "context": "ATC 112.04 万元较燃气锅炉 155.29 万元降 27.9%，初投资省 181.30 万元，供暖季余热回收率 81.2%（PDF p.6-7 / Table 2）"
+      },
+      "grounds": {
+        "num": "RMSE = 8.4%",
+        "label": "车间运行 COP 实测校验",
+        "context": "供暖季典型月热泵 COP_HP 仿真与车间实测对比 RMSE=8.4%；按折现率 8%、寿命 20 年全生命周期核算（PDF p.6-7 / Fig.6, Table 2）"
+      },
+      "limits": {
+        "num": null,
+        "label": "指标耦合与非供暖季消纳缺口",
+        "context": "[原文事实] 非供暖季余热回收率降至 43.2%，未披露 Type 2b 温差阈值与逐时供水温度校验（PDF p.4-7）；[AI推断] Eq.(3) 未剥离太阳能贡献，晴天会高估余热回收率"
+      }
+    },
+    "category": "CN",
+    "status": "DONE",
+    "stars": "★★★★★",
+    "titleZh": "基于低品位余热回收的卷烟工厂多能互补供热系统设计构建与能效分析（太阳能+水源热泵+空气源热泵）",
+    "titleEn": "Design, construction and energy efficiency analysis of a multi-energy complementary heating system for a cigarette factory based on low-grade waste heat recovery",
+    "authors": "张利宏，夏耀光 (通讯)，舒欣 等 | 浙江中烟杭州卷烟厂 & 浙江大学能源工程学院",
+    "journal": "烟草科技（北大核心 / CSCD扩展 / 科技核心）",
+    "yearDoi": "2026 | 10.16135/j.issn1002-0861.2026.0122",
+    "tags": "#场景_工业建筑供暖 #余热_工业低品位余热 #TRNSYS建模 #经济性分析 #有实测验证 #强证据",
+    "oneLiner": "面向杭州卷烟厂卷包车间，用TRNSYS 18搭建“太阳能(Type 71)+水源热泵回收25~40℃余热(Type 941)+空气源热泵(Type 917)+分层水箱(Type 534)”三源系统，供暖季COP达4.20、余热回收率81.2%、年化成本降27.9%。",
+    "s1": "杭州卷烟厂卷包车间冬季热负荷高，传统依赖800万元燃气锅炉供热一次能源消耗高，而工艺中空压机冷却水、冷水机组冷凝侧等大量25~40℃低品位余热直接排放浪费（PDF p.2 / 第1节）。",
+    "s2": "现有工业余热研究多聚焦单一设备回收，缺乏面向卷烟厂分散低品位余热的“太阳能+水源热泵+空气源热泵+储热水箱”系统集成动态仿真、季节性能效与全生命周期经济性定量评估（PDF p.2）。",
+    "s3a": "“三源汇集中央分层储热水箱”并联解耦拓扑：水源热泵（3台，回收冷水机组等低品位余热）、太阳能集热器（2000 m²）与空气源热泵（1386 kW）产生的热量均汇集至609 m³中央储热水箱（TST），再由用户侧循环泵按逐时热负荷供至卷包车间（PDF p.3-5 / Fig.1 & Fig.3）。",
+    "s3b": "TRNSYS 18组件（PDF p.4 / Section 2.2 & Fig.3）：Type 71（太阳能集热器，2000 m²）、Type 941（水源热泵，总制热量1326.8 kW，依厂家数据）、Type 917（空气源热泵，1386 kW）、Type 534（温度分层储热水箱，609 m³）、Type 5b（余热回收换热器）、Type 114（循环泵）、Type 2b（温差控制器）；输入杭州TMY气象数据与厂区逐时负荷。模型验证：用供暖季典型月热泵COP_HP仿真值与实际运行数据对比，均方根误差RMSE=8.4%（PDF p.6 / Section 3.2 / Fig.6）。",
+    "s3c": "“余热优先、光热为主、空气源热泵为辅”的温差+逻辑协同调控（PDF p.4-5）：Type 2b按集热器出口与水箱下部温差启停太阳能回路；余热温度满足要求且水箱低于设定值时优先启水源热泵（主力机组1优先，2/3号补偿）；余热与太阳能不足时投入空气源热泵；用户侧泵按负荷与水箱上部温度启停。",
+    "missingInfo": "① [原文未披露] 仅给出Type 941（水源热泵）与Type 917（空气源热泵）的总制热量，未给出单台机组分配比例及外部性能样本文件(.dat)具体参数；② [原文未披露] 未给出Type 2b温差控制器的具体启停温差阈值（ΔT_on / ΔT_off）及水箱分层数与设定温度；③ [原文未披露] 仅用COP_HP散点图做RMSE=8.4%验证，未给出逐时供水温度或电耗验证曲线；④ [原文存疑] 评价指标Eq.(3)把系统电耗W_total直接从Q_load中扣除后除以Q_WHR定义“余热回收效率”，在有太阳能热输入Q_solar时该公式会把太阳能贡献混入余热回收率分子中（存在指标耦合偏差）。",
+    "evidences": [
+      {
+        "claim": "所建TRNSYS 18多能互补仿真模型满足工程精度要求，且主力水源热泵运行效率显著高于辅机",
+        "evidence": "供暖季典型月热泵COP_HP仿真值与实测运行数据在4.2附近高度一致，均方根误差RMSE=8.4%（PDF p.6 / Fig.6）；典型月平均余热回收效率达89.5%，水源热泵1（主力）平均COP_HP=4.01，水源热泵2/3和空气源热泵平均COP分别为2.21、2.76、2.14（PDF p.5-6 / Fig.4 & Fig.5）。",
+        "location": "PDF p.5-6 / Section 3.1-3.2 / Fig.4, Fig.5 & Fig.6",
+        "strength": "强（有实际车间运行数据校验）",
+        "canProve": "模型在工业车间供暖季常规COP区间（~4.2）的预测可靠性，以及主/辅机组负荷率差异对COP的影响。",
+        "cannotProve": "不能证明低COP区间（离散度增加）或极端寒潮下的瞬时误差，且未验证非供暖季模拟精度。"
+      },
+      {
+        "claim": "系统能效(COP_sys)与余热回收效率(η)呈现显著季节性互补特征",
+        "evidence": "供暖季系统平均COP_sys=4.20、余热回收效率81.2%；非供暖季热负荷降低且太阳能供热增加，系统平均COP_sys升至7.58，但可消纳余热量减少导致余热回收效率降至43.2%。",
+        "location": "PDF p.6-7 / Section 3.3-3.4 / Fig.7 & Fig.8",
+        "strength": "中（基于TMY气象与厂区负荷的全年TRNSYS仿真）",
+        "canProve": "热负荷大小与太阳能贡献占比共同决定了余热消纳空间与系统综合COP。",
+        "cannotProve": "非供暖季43.2%的余热回收率未对比增加跨季蓄热或用于厂区其他冷/热工艺的改进方案。"
+      },
+      {
+        "claim": "多能互补供热系统在初投资、年化成本(ATC)及抗电价/碳价波动上全面优于燃气锅炉",
+        "evidence": "多能互补系统初投资618.70万元（比800万元燃气锅炉低22.7%，省181.30万元），年电费36.87万元、运维12.15万元，年化成本ATC=112.04万元（折现率8%、寿命20年，CRF=0.1019），较燃气锅炉ATC（155.29万元）降低27.9%（年运行费省24.79万元，动态回收期为负值即投产盈利）；电价涨10%时ATC仍低25.5%，碳价涨10%时ATC仅增0.25万元（低于锅炉0.33万元）。",
+        "location": "PDF p.3, 7 / Section 1.2.3 & 3.5 / Table 2",
+        "strength": "强（基于实际设备报价、厂区燃气/电价及CRF全生命周期公式核算）",
+        "canProve": "在杭州工业气价3.90元/m³与电价0.70元/kWh条件下，该三源系统具备极强经济性与抗风险韧性。",
+        "cannotProve": "无法直接推广至天然气价格极低（如<1.5元/m³）或无连续25~40℃工业余热的民用住宅。"
+      }
+    ],
+    "figAudit": "必留3张图：① Fig.3（PDF p.5）：完整展示TRNSYS 18三源拓扑（3台WSHP+ASHP+太阳能+水箱）；② Fig.5（PDF p.6）：直观对比主力水源热泵(4.01)与辅机/ASHP(2.14)的逐时COP差异；③ Fig.8（PDF p.7）：展示供暖/非供暖季余热回收率变化。",
+    "s5": "[原文事实] 水源热泵1平均COP为4.01，而水源热泵2/3与空气源热泵平均COP仅2.21、2.76、2.14（PDF p.6 / Fig.5）；非供暖季余热回收率从81.2%降至43.2%（PDF p.6-7）。\n[作者解释] 主力机组长期运行在满负荷高效区，而辅助机组多运行在部分负荷与不利工况，循环泵等辅助电耗占比上升（PDF p.5）；非供暖季热负荷下降而太阳能出力增加，挤占了余热消纳空间（PDF p.6）。\n[AI推断] 由于设计了609 m³大容量分层水箱作为缓冲，主力水源热泵得以解耦连续稳定运行；同时把“水源热泵1”设为第一优先级，相当于把工业余热当作供暖基荷。\n[待验证假说] 若在非供暖季将多余低品位余热与溴化锂吸收式制冷或生活热水深度耦合，是否可将全年余热回收率提升至70%以上，值得进一步研究。",
+    "s6": "在杭州卷烟厂车间供暖中，采用“余热优先、光热为主、空气源为辅”的三源TRNSYS模型（RMSE=8.4%）在供暖季实现系统COP_sys=4.20、余热回收率81.2%（Fig.7-8）；年化成本112.04万元较燃气锅炉降低27.9%且动态回收期为负（Table 2）。",
+    "s7": "【作者承认的局限】未来需结合更多实测数据进一步优化控制策略并开展不同负荷下的智能响应研究（PDF p.8）。\n【审稿人额外发现】① 评价指标Eq.(3)把系统电耗W_total直接从Q_load中扣除后除以Q_WHR定义“余热回收效率”，在有太阳能热输入Q_solar时该公式会把太阳能贡献混入余热回收率分子中（存在指标耦合偏差）；② 初投资中未明确列出609 m³水箱土建/占地成本及旧锅炉拆除费用；③ 控制死区参数未公开，复现性受限。",
+    "reviewer3": "1. 修正Eq.(3)余热回收效率公式，将太阳能集热量从分子中剥离，避免高估非供暖季或晴天下的余热回收率；\n2. 补充Type 2b温差控制器的具体启停阈值与水箱设定温度参数表，并开展控制阈值灵敏度分析；\n3. 补充逐时供水温度与能耗的实测曲线对比，而不只是COP散点图验证。",
+    "s8": "① TRNSYS组件直接复用：Type 71 + Type 941(水源热泵) + Type 917(空气源热泵) + Type 534(分层水箱) + Type 2b 的标准组合可直接用于你的建筑/工业三源供暖建模；\n② 评价指标复用：直接借鉴其COP_sys（含水泵电耗）、年化成本ATC(Eq.4-5)与电价/碳价敏感性分析框架；\n③ 论文避坑：写自己论文时注意修正其Eq.(3)中太阳能与余热贡献混淆的公式问题。"
+  },
+  {
+    "id": "p6",
+    "kpi": {
+      "type": "sim",
+      "headline": {
+        "num": "3.54~4.17",
+        "label": "五气候区冬季系统能效比 (COP)",
+        "context": "5 地平均供暖水温均 >40℃，除乌鲁木齐（低气价 1.34 元/m³）外其余 4 地 10 年费用现值均最优（PDF p.5-6 / Fig.8, Table 5）"
+      },
+      "grounds": {
+        "num": "实测水温误差 ±5% 内",
+        "label": "步长无关性 + 实验台校验",
+        "context": "0.1 h 步长偏离 0.0125 h 基准 ~5%；长春实验台 6 h 供/回水温度对比误差 ±5% 内，TRNSYS-EES 联合仿真（PDF p.4-5 / Fig.5-7）"
+      },
+      "limits": {
+        "num": null,
+        "label": "严寒区电补热高且缺污垢建模",
+        "context": "[原文事实] 实验台未对比 COP 与耗电量，ε-NTU 未建废水换热器污垢热阻衰减，乌鲁木齐电补热达 697.4 kWh（PDF p.4-6）；[AI推断] 缺第三热源调峰且受户式废水量上限约束"
+      }
+    },
+    "category": "CN",
+    "status": "DONE",
+    "stars": "★★★★★",
+    "titleZh": "适用于近零能耗建筑的新型太阳能-污水源热泵系统运行特性（嵌套分层水箱 + 五气候区对比）",
+    "titleEn": "Continuous Operation Analysis of New Solar Sewage Dual-source Heat Pump for Nearly Zero-energy Buildings",
+    "authors": "程程，姜益强 (通讯)，王菲 | 哈尔滨工业大学 & 华东建筑设计研究院",
+    "journal": "制冷学报（北大核心 / CSCD核心）",
+    "yearDoi": "2022 | 10.3969/j.issn.0253-4339.2022.03.142",
+    "tags": "#场景_近零能耗建筑供暖 #余热_生活污水余热 #TRNSYS建模 #TRNSYS-EES联合 #五气候区对比 #有实测验证 #强证据",
+    "oneLiner": "哈工大团队面向近零能耗住宅，用TRNSYS通过Type 62联合EES搭建“太阳能+洗浴生活废水余热”嵌套分层水箱热泵模型，步长0.1 h且实验误差±5%内，对比5个气候区冬季能效（COP>3.5）与经济性。",
+    "s1": "近零能耗建筑围护结构保温增强后供暖负荷下降，生活热水能耗占比显著上升（高纬度尤甚），而传统生活热水“直供无回”浪费大量温热废水，且现有污水源热泵多用于公建不适用单户住宅（PDF p.1-2 / Fig.1）。",
+    "s2": "缺乏适用于单户近零能耗居住建筑（110 m²）的紧凑型太阳能-生活废水双源热泵嵌套水箱系统，以及跨我国不同气候区的全年连续运行特性与费用现值经济性对比（PDF p.2）。",
+    "s3a": "嵌套式双层蓄热水箱+阀门切换双模式拓扑（PDF p.2-3 / Fig.2 & Fig.4）：外水箱（200 L，分6层）用于地板辐射供暖（40/35℃），热泵冷凝器置于外水箱下部直接加热避免二次换热损失；内水箱（100 L）用于生活热水，先经废水取热装置（含过滤与双盘管）预热自来水；通过F1/F2电磁阀切换太阳能直接加热内水箱或作为热泵低温蒸发源。",
+    "s3b": "TRNSYS-EES联合仿真（PDF p.3-4）：TRNSYS调用Type 109（气象）、Type 1b（太阳能集热器）、Type 3b（水泵）、Type 2b（控制器），因内置水箱无法满足嵌套计算，自编EES嵌套分层水箱模型（6层能量守恒Eq.(1)-(2)、盘管受迫对流Eq.(3)-(4)、冷凝器ε-NTU Eq.(6)-(7)）并通过Type 62交互。时间步长无关性验证：对比0.0125~0.2 h，选0.1 h（偏离0.0125 h约5%）；实验台验证（长春超低能耗建筑）：供暖供/回水温度仿真与实测误差在±5%以内（PDF p.4-5 / Fig.5-7）。",
+    "s3c": "多模式切换与分级变流量调节（PDF p.2,4-5 / Table 4）：无供暖需求时太阳能直供内水箱；冬季供暖时依据集热器水温与废水温度分别开启太阳能热泵与污水源热泵；各气候区按供暖季不同时段分级调节太阳能循环流量（160~400 kg/h）与供暖循环流量（45~200 kg/h，Table 4）。",
+    "missingInfo": "① [原文未披露] 未给出Type 62调用EES时的具体数据交互变量列表及单步求解耗时；② [原文未披露] 未披露太阳能集热器与污水温度开启热泵的具体切换阈值（温度/温差死区）；③ [原文未披露] 仅给出了长春实验台的供回水温度对比曲线（Fig.7），未给出实验台实测COP与仿真COP的直接对比；④ [原文矛盾] Eq.(8)费用现值公式把终值折现误写为(1+i₀)^t正次幂（PDF p.5，漏了负号）。",
+    "evidences": [
+      {
+        "claim": "时间步长0.1 h兼顾精度与效率，且TRNSYS-EES嵌套水箱模型与长春实验台实测高度吻合",
+        "evidence": "步长无关性测试显示，0.2 h步长偏离0.0125 h基准超10%，而0.1 h步长仅偏离约5%（PDF p.4 / Fig.5）；在长春实验台（集热器2.4 m²、外水箱200 L、内水箱100 L、负荷3500 W）上，供暖供/回水温度模拟结果与实验数据误差在±5%以内。",
+        "location": "PDF p.4-5 / Section 2.2 / Fig.5, Fig.6 & Fig.7",
+        "strength": "强（有时间步长无关性验证 + 实体实验台对比）",
+        "canProve": "0.1 h仿真步长及EES嵌套分层水箱传热模型对室内供暖水温的预测可靠性。",
+        "cannotProve": "实验台仅对比了6 h短周期水温（Fig.7），未验证全年能耗与电补热累积量。"
+      },
+      {
+        "claim": "系统在5个典型气候区近零能耗建筑中冬季供暖可靠且平均能效均大于3.5",
+        "evidence": "长春、乌鲁木齐、西宁、北京、上海5地供暖平均水温分别达42.5、40.7、41.6、40.9、40.7℃（均>40℃），电补热前生活热水出口平均温度36.2、34.7、34.5、38.2、33.7℃（均>33℃）；全年电补热量分别为127.0、697.4、228.3、159.6、141.2 kWh；冬季系统能效比分别为3.68、3.54、3.71、3.61、4.17（均>3.5）。",
+        "location": "PDF p.5-6 / Section 3 & 4 / Fig.8",
+        "strength": "强（5气候区全年动态仿真量化结果）",
+        "canProve": "在GB/T 51350-2019近零能耗建筑低热负荷边界下，太阳能-生活废水热泵可实现高效供暖与热水预热。",
+        "cannotProve": "未引入空气源热泵作为第三热源，在乌鲁木齐等冬季辐照/污水不足时段仍需高达697.4 kWh的纯电补热。"
+      },
+      {
+        "claim": "除天然气价格极低的乌鲁木齐外，其余4地热泵系统10年费用现值均显著优于电热与燃气",
+        "evidence": "按设备寿命10年、折现率8%计算费用现值PC（Eq.8）：长春、西宁、北京、上海的热泵系统PC分别为11934、10774、10926、9420元，均低于电热水系统（22495、16781、19275、12636元）和燃气热水系统（14831、14274、13255、13133元）；乌鲁木齐因天然气仅1.34元/m³，燃气PC（11638元）低于热泵（13329元）。",
+        "location": "PDF p.5-6 / Section 3 / Eq.(8) & Table 5",
+        "strength": "强（基于5城市实际阶梯气价/电价与费用现值法）",
+        "canProve": "区域能源价格差（气价 vs 电价）是决定耦合热泵经济替代优势的关键外部边界。",
+        "cannotProve": "不能证明10年后系统全生命周期末期残值或高负荷普通非节能建筑的经济性。"
+      }
+    ],
+    "figAudit": "必留3张图：① Fig.2（PDF p.2）：嵌套水箱+废水双盘管+F1~F7阀门切换原理图；② Fig.4（PDF p.3）：外水箱6层分层数学模型（做数值建模必看）；③ Fig.5（PDF p.4）：TRNSYS时间步长无关性误差曲线。",
+    "s5": "[原文事实] 乌鲁木齐全年电补热量达697.4 kWh（远高于长春127.0 kWh），且冬季能效最低（3.54）；5地电补热前生活热水温度33.7~38.2℃（PDF p.5）。\n[作者解释] 嵌套水箱将冷凝器置于外水箱下部直接加热避免了二次换热损失；电补热前生活热水虽达33℃以上但仍需电补热保证洗浴舒适性与可靠性（PDF p.1-2）。\n[AI推断] 乌鲁木齐日照虽好但洗浴废水总热量固定（1325 kWh/a），而冬季供暖起止期最长（10-10至次年04-10），导致连续阴冷时段双源出力不足只能靠电补热；若能引入空气源热泵作为第三热源，可大幅削减697.4 kWh的直接电耗。\n[待验证假说] 在乌鲁木齐等严寒低气价地区，将双源系统升级为“太阳能+污水余热+空气源热泵”三源系统并优化蓄热容积后，是否能扭转相对燃气的经济劣势，有待仿真验证。",
+    "s6": "基于TRNSYS-EES联合搭建的嵌套分层水箱太阳能-污水源热泵模型（步长0.1 h，实验误差±5%内）在5个气候区冬季平均供暖水温>40℃、系统能效达3.54~4.17（PDF p.5-6）；在长春、西宁、北京、上海4地10年费用现值均低于传统电/气热水系统（Table 5）。",
+    "s7": "【论文隐含局限】① 仅为“太阳能+污水”双源系统，缺乏空气源热泵作为第三调峰热源，导致乌鲁木齐电补热高达697.4 kWh；② 废水换热器仅设上部过滤装置，长期运行污垢热阻衰减未在ε-NTU公式中建模；③ 110 m²户式住宅的废水资源量有限（仅按70 L/h×30 min洗浴假设）。\n【审稿人额外发现】① 符号说明中Eq.(8)费用现值公式把终值折现写为(1+i₀)^t正次幂（PDF p.5），笔误漏了负号；② 实验台未直接对比实测与仿真的COP及耗电量。",
+    "reviewer3": "1. 补充长期运行下污水换热器污垢热阻增长对系统COP衰减的敏感性分析；\n2. 补充实测工况下的系统COP与压缩机耗电量对比验证，完善模型校验闭环；\n3. 补充引入空气源热泵升级为三源耦合系统后的电补热削减与经济性对比（尤其是乌鲁木齐工况）。",
+    "s8": "① 建模范式复用：学习其“TRNSYS时间步长无关性验证（0.1 h）”写法，以及Type 62联调EES解决复杂嵌套水箱的思路；\n② 课题直接切入点：这篇正好是“太阳能+污水余热”双源，你的课题可以直接在其基础上叠加“空气源热泵（Type 941）”升级为三源系统，完美解决其冬季电补热高的问题！"
+  }
+];
+
+</script>
+<script>
+/* ==========================================================================
+   科研文献深度精读工作台 v1.0.0 - Claude Editorial & Liquid Glass 交互引擎
+   ========================================================================== */
+
+const DB_NAME = 'TriSourceHP_DB';
+const DB_VERSION = 1;
+const STORE_NAME = 'papers';
+const LS_FALLBACK_KEY = 'TriSourceHP_Papers_Fallback';
+const LS_THEME_KEY = 'TriSourceHP_Theme_V1';
+const LS_DRAFT_KEY = 'TriSourceHP_EditorDraft';
+const PAGE_SIZE = 12;
+
+let papers = [];
+let selectedIds = new Set();
+let activeTag = '';
+let currentView = 'card';
+let isCompact = false;
+let currentPage = 1;
+let collapsedGroups = new Set();
+let currentEvidences = [];
+let currentComponents = undefined;
+let currentKpi = undefined;
+let currentImageData = '';
+let debounceTimer = null;
+let draftTimer = null;
+let useLocalStorageFallback = false;
+
+let lbScale = 1, lbX = 0, lbY = 0, lbDragging = false, lbStartX = 0, lbStartY = 0;
+
+const memoryStorageFallback = {};
+function safeStorageGet(key) {
+  try {
+    return window.localStorage ? localStorage.getItem(key) : (memoryStorageFallback[key] || null);
+  } catch (e) {
+    return memoryStorageFallback[key] || null;
+  }
+}
+function safeStorageSet(key, val) {
+  memoryStorageFallback[key] = val;
+  try {
+    if (window.localStorage) localStorage.setItem(key, val);
+  } catch (e) {}
+}
+function safeStorageRemove(key) {
+  delete memoryStorageFallback[key];
+  try {
+    if (window.localStorage) localStorage.removeItem(key);
+  } catch (e) {}
+}
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) { settled = true; reject(new Error('IndexedDB open timeout')); }
+    }, 1500);
+    try {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
+      req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
+    } catch (err) {
+      if (!settled) { settled = true; clearTimeout(timer); reject(err); }
+    }
+  });
+}
+
+async function dbGetAllPapers() {
+  if (useLocalStorageFallback) {
+    const raw = safeStorageGet(LS_FALLBACK_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }
+  try {
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (err) {
+    useLocalStorageFallback = true;
+    const raw = safeStorageGet(LS_FALLBACK_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }
+}
+
+async function dbSaveAllPapers(list) {
+  if (useLocalStorageFallback) {
+    safeStorageSet(LS_FALLBACK_KEY, JSON.stringify(list));
+    return;
+  }
+  try {
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      list.forEach((item) => store.put(item));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    useLocalStorageFallback = true;
+    safeStorageSet(LS_FALLBACK_KEY, JSON.stringify(list));
+  }
+}
+
+async function dbPutPaper(paper) {
+  const idx = papers.findIndex((p) => p.id === paper.id);
+  if (idx >= 0) papers[idx] = paper;
+  else papers.unshift(paper);
+  await dbSaveAllPapers(papers);
+}
+
+async function dbDeletePaper(id) {
+  papers = papers.filter((p) => p.id !== id);
+  selectedIds.delete(id);
+  await dbSaveAllPapers(papers);
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
+  initLightboxEvents();
+  initScrollSpy();
+
+  const existing = await dbGetAllPapers();
+  const defaults = typeof DEFAULT_PAPERS !== 'undefined' ? DEFAULT_PAPERS : [];
+  if (!existing || existing.length === 0) {
+    papers = JSON.parse(JSON.stringify(defaults));
+    if (papers.length > 0) await dbSaveAllPapers(papers);
+  } else {
+    papers = existing;
+    let changed = false;
+
+    const normTitle = (s) => String(s || '').trim().toLowerCase().replace(/[\s\u3000]+/g, ' ');
+    const findMatchIndex = (list, item) => list.findIndex((p) =>
+      (item.id && p.id === item.id) ||
+      (item.titleEn && p.titleEn && normTitle(p.titleEn) === normTitle(item.titleEn)) ||
+      (item.titleZh && p.titleZh && normTitle(p.titleZh) === normTitle(item.titleZh))
+    );
+
+    // 1. 启动去重：清理历史版本遗留的同题不同 ID 重复条目
+    const deduped = [];
+    papers.forEach((p) => {
+      const dupIdx = findMatchIndex(deduped, p);
+      if (dupIdx < 0) {
+        deduped.push(p);
+      } else {
+        changed = true;
+        const existingScore = (deduped[dupIdx].evidences?.length || 0) + (deduped[dupIdx].kpi ? 2 : 0) + (deduped[dupIdx].missingInfo?.length || 0) / 100;
+        const currentScore = (p.evidences?.length || 0) + (p.kpi ? 2 : 0) + (p.missingInfo?.length || 0) / 100;
+        if (currentScore > existingScore) {
+          deduped[dupIdx] = p;
+        }
+      }
+    });
+    papers = deduped;
+
+    // 2. 与内置 5 篇标杆文献同步（按 id 或中英文标题匹配，绝不重复追加）
+    defaults.forEach((defItem) => {
+      const idx = findMatchIndex(papers, defItem);
+      if (idx < 0) {
+        papers.push(JSON.parse(JSON.stringify(defItem)));
+        changed = true;
+      } else {
+        const cur = papers[idx];
+        const needsUpgrade =
+          (defItem.id === 'demo_eng_1' && ((cur.s5 || '').includes('抬高了水箱初始温度') || (cur.evidences || []).length < 4 || !cur.components || (cur.kpi && cur.kpi.grounds && cur.kpi.grounds.num === '91 天实测校验，月误差 ≤10.51%'))) ||
+          (defItem.kpi && (!cur.kpi || !cur.kpi.headline));
+        if (needsUpgrade) {
+          const preservedImg = cur.imageData || '';
+          papers[idx] = JSON.parse(JSON.stringify(defItem));
+          if (preservedImg && !papers[idx].imageData) papers[idx].imageData = preservedImg;
+          changed = true;
+        }
+      }
+    });
+
+    if (changed) await dbSaveAllPapers(papers);
+  }
+  renderAll();
+});
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if (document.getElementById('editorModal')?.classList.contains('open')) {
+      e.preventDefault();
+      savePaper();
+    }
+  } else if (e.key === 'Escape') {
+    if (document.getElementById('imageLightbox')?.classList.contains('open')) {
+      closeLightbox();
+      return;
+    }
+    ['editorModal', 'batchImportModal', 'synthesisModal'].forEach((id) => {
+      if (document.getElementById(id)?.classList.contains('open')) closeModal(id);
+    });
+  }
+});
+
+function initTheme() {
+  const saved = safeStorageGet(LS_THEME_KEY) || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  safeStorageSet(LS_THEME_KEY, next);
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+
+function toggleCompactMode() {
+  isCompact = !isCompact;
+  const btn = document.getElementById('compactToggleBtn');
+  if (btn) {
+    btn.classList.toggle('btn-primary', isCompact);
+    btn.classList.toggle('btn-outline', !isCompact);
+  }
+  document.querySelectorAll('#mainContent .card-grid').forEach((g) => g.classList.toggle('compact-mode', isCompact));
+}
+
+function switchView(v) {
+  currentView = v;
+  ['card', 'matrix', 'evidence'].forEach((name) => {
+    const tab = document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1));
+    if (tab) tab.classList.toggle('active', name === v);
+  });
+  renderMainContent();
+}
+
+function debouncedRender() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => { currentPage = 1; renderAll(); }, 260);
+}
+
+function resetPageAndRender() { currentPage = 1; renderAll(); }
+function getSearchQuery() { return document.getElementById('searchInput')?.value.trim() || ''; }
+
+function getFilteredPapers() {
+  const q = getSearchQuery().toLowerCase();
+  const cat = document.getElementById('categoryFilter')?.value || 'ALL';
+  const status = document.getElementById('statusFilter')?.value || 'ALL';
+
+  return papers.filter((p) => {
+    if (cat !== 'ALL' && p.category !== cat) return false;
+    if (status !== 'ALL' && p.status !== status) return false;
+    if (activeTag && !(p.tags || '').toLowerCase().includes(activeTag.toLowerCase())) return false;
+    if (!q) return true;
+    const evText = (p.evidences || []).map((e) => `${e.claim || ''} ${e.evidence || ''} ${e.location || ''}`).join(' ');
+    const hay = [p.titleZh, p.titleEn, p.authors, p.journal, p.yearDoi, p.tags, p.oneLiner, p.s1, p.s2, p.s3a, p.s3b, p.s3c, p.missingInfo, p.s5, p.s6, p.s7, p.s8, evText].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function renderAll() {
+  renderStats();
+  renderTags();
+  updateSelectionBar();
+  renderMainContent();
+}
+
+function renderStats() {
+  const grid = document.getElementById('statsGrid');
+  if (!grid) return;
+  const total = papers.length;
+  const doneCount = papers.filter((p) => p.status === 'DONE').length;
+  const evCount = papers.reduce((sum, p) => sum + ((p.evidences && p.evidences.length) || 0), 0);
+
+  grid.innerHTML = `
+    <span class="stat-pill">📚 文献 <strong>${total}</strong> 篇</span>
+    <span class="stat-pill">✅ 已审计 <strong>${doneCount}/${total}</strong></span>
+    <span class="stat-pill">🧾 证据锚点 <strong>${evCount}</strong> 条</span>
+    <span class="stat-pill">✍️ 已选综述 <strong>${selectedIds.size}</strong> 篇</span>
+  `;
+}
+
+/* P1-2 修复：使用 data-tag 与事件委托，杜绝英文标签含单引号导致的语法报错 */
+function renderTags() {
+  const bar = document.getElementById('tagBar');
+  if (!bar) return;
+  const counts = {};
+  papers.forEach((p) => {
+    (p.tags || '').split(/\s+/).filter((t) => t.startsWith('#')).forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+  });
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  let html = `<span style="font-size:13px; color:var(--text-muted); font-weight:600;">🏷️ 索引锚点：</span>`;
+  html += `<button type="button" class="tag-pill ${activeTag === '' ? 'active' : ''}" data-tag="">全部</button>`;
+  sorted.forEach(([tag, c]) => {
+    html += `<button type="button" class="tag-pill ${activeTag === tag ? 'active' : ''}" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)} (${c})</button>`;
+  });
+  bar.innerHTML = html;
+  bar.querySelectorAll('.tag-pill[data-tag]').forEach((btn) => {
+    btn.addEventListener('click', () => setTagFilter(btn.dataset.tag || ''));
+  });
+}
+
+function setTagFilter(tag) {
+  activeTag = activeTag === tag ? '' : tag;
+  currentPage = 1;
+  renderAll();
+}
+
+function renderMainContent() {
+  const container = document.getElementById('mainContent');
+  if (!container) return;
+
+  if (papers.length === 0) {
+    container.innerHTML = `
+      <div class="glass-panel" style="padding:38px 28px; text-align:center;">
+        <div style="font-family:var(--font-serif); font-size:20px; font-weight:700; margin-bottom:8px;">✦ 欢迎使用科研文献深度精读工作台</div>
+        <p style="font-size:13.5px; color:var(--ink-secondary); max-width:600px; margin:0 auto;">所有笔记与图表均保存在本地浏览器 IndexedDB 中，数据完全私密。按下方三步即可开启高效精读：</p>
+        <div class="welcome-grid">
+          <div class="welcome-step">
+            <div class="welcome-step-num">STEP 01</div>
+            <h4 style="margin:6px 0; font-family:var(--font-serif);">复制跨学科精读提示词</h4>
+            <p style="font-size:12.5px; color:var(--ink-secondary); margin-bottom:12px;">内置分条去水、页码锁定与四层来源隔离铁律。</p>
+            <button type="button" class="btn btn-primary btn-sm" onclick="copyAIPrompt()">📋 复制提示词</button>
+          </div>
+          <div class="welcome-step">
+            <div class="welcome-step-num">STEP 02</div>
+            <h4 style="margin:6px 0; font-family:var(--font-serif);">导入 AI 解析 JSON</h4>
+            <p style="font-size:12.5px; color:var(--ink-secondary); margin-bottom:12px;">将 PDF 与提示词发给 AI，把输出的 JSON 一键导入。</p>
+            <button type="button" class="btn btn-terracotta-soft btn-sm" onclick="openBatchImportModal()">📥 导入 JSON</button>
+          </div>
+          <div class="welcome-step">
+            <div class="welcome-step-num">STEP 03</div>
+            <h4 style="margin:6px 0; font-family:var(--font-serif);">Bento 卡片回顾 & 写综述</h4>
+            <p style="font-size:12.5px; color:var(--ink-secondary); margin-bottom:12px;">点击卡片查看 Liquid Glass 一页结论卡，勾选多篇导出综述。</p>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openEditor(null, 'full')">＋ 手动新建</button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const filtered = getFilteredPapers();
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="glass-panel" style="text-align:center; padding:42px;">未检索到匹配的文献，请尝试调整搜索词或筛选标签。</div>`;
+    return;
+  }
+
+  if (currentView === 'matrix') renderMatrixView(container, filtered);
+  else if (currentView === 'evidence') renderEvidenceView(container, filtered);
+  else renderCardView(container, filtered);
+}
+
+function renderCardView(container, filtered) {
+  const groupBy = document.getElementById('groupByFilter')?.value || 'NONE';
+  const q = getSearchQuery();
+
+  if (groupBy === 'NONE') {
+    const visible = filtered.slice(0, currentPage * PAGE_SIZE);
+    let html = `<div class="card-grid ${isCompact ? 'compact-mode' : ''}">${visible.map((p) => buildPaperCardHTML(p, q)).join('')}</div>`;
+    if (visible.length < filtered.length) {
+      html += `<div class="load-more-bar"><button type="button" class="btn btn-outline" onclick="loadMoreCards()">加载更多（已展示 ${visible.length} / ${filtered.length} 篇）</button></div>`;
+    }
+    container.innerHTML = html;
+    return;
+  }
+
+  const groups = {};
+  filtered.forEach((p) => {
+    const key = groupBy === 'STATUS' ? (p.status === 'DONE' ? '✓ 已深度审计' : '⏳ 待补充精读') : (p.category === 'SCI' ? 'SCI / 国际期刊' : '中文核心期刊');
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(p);
+  });
+
+  let html = '';
+  Object.entries(groups).forEach(([gName, list]) => {
+    const collapsed = collapsedGroups.has(gName);
+    html += `<div class="group-header" onclick="toggleGroupCollapse('${escapeHtml(gName)}')"><h3>${collapsed ? '▶' : '▼'} ${escapeHtml(gName)}</h3><span class="group-count">${list.length} 篇</span></div>`;
+    if (!collapsed) html += `<div class="card-grid ${isCompact ? 'compact-mode' : ''}">${list.map((p) => buildPaperCardHTML(p, q)).join('')}</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function loadMoreCards() { currentPage += 1; renderMainContent(); }
+function toggleGroupCollapse(g) { collapsedGroups.has(g) ? collapsedGroups.delete(g) : collapsedGroups.add(g); renderMainContent(); }
+
+function buildPaperCardHTML(p, q) {
+  const isSelected = selectedIds.has(p.id);
+  const evList = p.evidences || [];
+  const evCount = evList.length;
+  const strongCount = evList.filter((e) => (e.strength || '').includes('强')).length;
+  const evBadgeText = evCount === 0 ? '🧾 待补证据' : strongCount > 0 ? `🧾 ${evCount}条证据 (${strongCount}强)` : `🧾 ${evCount}条证据`;
+  const evTooltip = evCount === 0 ? '点击直达 Step 5 添加原文证据' : '点击直达 Step 5 证据卡：\n' + evList.map((e, i) => `#${i + 1} ${e.claim || ''} (${e.location || ''})`).join('\n');
+  const tagsArr = (p.tags || '').split(/\s+/).filter(Boolean);
+
+  return `
+    <div class="paper-card ${p.status === 'DONE' ? 'is-done' : ''} ${isSelected ? 'selected' : ''}">
+      <div>
+        <div class="card-top">
+          <div class="badges">
+            <span class="badge badge-cat">${p.category === 'SCI' ? 'SCI' : '中文核心'}</span>
+            <span class="badge ${p.status === 'DONE' ? 'badge-done' : 'badge-todo'}">${p.status === 'DONE' ? '✓ 已审计' : '⏳ 待补充'}</span>
+            <span class="badge ${evCount > 0 ? 'badge-ev' : 'badge-ev-empty'}" title="${escapeHtml(evTooltip)}" onclick="openEditorToStep('${escapeHtml(p.id)}', 'sec-step5')">${evBadgeText}</span>
+          </div>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; color:var(--ink-secondary); font-weight:600;">
+            <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleSelectPaper('${escapeHtml(p.id)}', this.checked)" />
+            选中
+          </label>
+        </div>
+
+        <div class="title-block" onclick="openEditor('${escapeHtml(p.id)}', 'quick')">
+          <div class="title-zh">${highlightText(p.titleZh || '未命名文献', q)}</div>
+          <div class="title-en">${highlightText(p.titleEn || '', q)}</div>
+        </div>
+
+        <div class="card-meta">${highlightText(p.authors || '', q)} · <strong>${highlightText(p.journal || '', q)}</strong> (${highlightText(p.yearDoi || '', q)})</div>
+
+        <div class="editorial-quote"><span>${highlightText(p.oneLiner || '暂无一句话定位', q)}</span></div>
+
+        <div class="card-snippets">
+          <div class="snippet-row"><strong>⚙️ 方法与组件：</strong>${highlightText(p.s3b || p.s3a || '未填写', q)}</div>
+          <div class="snippet-row"><strong>🎯 核心结论：</strong>${highlightText(p.s6 || '未填写', q)}</div>
+        </div>
+
+        <div class="card-tags">${tagsArr.map((t) => `<span class="mini-tag">${highlightText(t, q)}</span>`).join('')}</div>
+      </div>
+
+      <div class="card-footer">
+        <span style="font-size:12px; color:var(--terracotta); letter-spacing:1px;">${escapeHtml(p.stars || '')}</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="openEditor('${escapeHtml(p.id)}', 'quick')">✦ Bento 结论卡</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openEditor('${escapeHtml(p.id)}', 'full')">📖 精读编辑</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMatrixView(container, filtered) {
+  const q = getSearchQuery();
+  const rows = filtered.map((p) => `
+    <tr>
+      <td style="width:42px; text-align:center;"><input type="checkbox" ${selectedIds.has(p.id) ? 'checked' : ''} onchange="toggleSelectPaper('${escapeHtml(p.id)}', this.checked)" /></td>
+      <td style="min-width:220px;">
+        <div style="font-family:var(--font-serif); font-weight:700; cursor:pointer;" onclick="openEditor('${escapeHtml(p.id)}', 'quick')">${highlightText(p.titleZh || '', q)}</div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${highlightText(p.journal || '', q)} · ${highlightText(p.yearDoi || '', q)}</div>
+      </td>
+      <td>${highlightText(p.s3a || '—', q)}</td>
+      <td>${highlightText(p.s3b || '—', q)}</td>
+      <td>${highlightText(p.s3c || '—', q)}</td>
+      <td>${highlightText(p.s6 || '—', q)}</td>
+      <td style="color:var(--terracotta);">${highlightText(p.missingInfo || p.s7 || '—', q)}</td>
+    </tr>
+  `).join('');
+
+  container.innerHTML = `<div class="matrix-wrap"><table class="matrix-table"><thead><tr><th>选</th><th>文献信息</th><th>研究架构 (3a)</th><th>组件/模型与验证 (3b)</th><th>变量与优化 (3c)</th><th>核心结论 (6)</th><th>复现缺失与局限</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderEvidenceView(container, filtered) {
+  const q = getSearchQuery();
+  const allRows = [];
+  filtered.forEach((p) => (p.evidences || []).forEach((ev) => allRows.push({ paper: p, ev })));
+  if (!allRows.length) {
+    container.innerHTML = `<div class="glass-panel" style="text-align:center; padding:36px;">暂无已录入的 Claim–Evidence–Location 证据卡。</div>`;
+    return;
+  }
+  const rowsHtml = allRows.map(({ paper, ev }) => `
+    <tr>
+      <td style="min-width:190px;"><div style="font-family:var(--font-serif); font-weight:700; cursor:pointer;" onclick="openEditor('${escapeHtml(paper.id)}', 'quick')">${highlightText(paper.titleZh || '', q)}</div></td>
+      <td style="font-weight:600;">${highlightText(ev.claim || '', q)}</td>
+      <td>${highlightText(ev.evidence || '', q)}</td>
+      <td><span class="loc-tag">${highlightText(ev.location || '', q)}</span></td>
+      <td><span class="badge badge-done">${highlightText(ev.strength || '', q)}</span></td>
+      <td style="font-size:12px;"><div style="color:var(--ink);"><strong>✓ 能证明：</strong>${highlightText(ev.canProve || '', q)}</div><div style="color:var(--terracotta); margin-top:4px;"><strong>✕ 不能证明：</strong>${highlightText(ev.cannotProve || '', q)}</div></td>
+    </tr>
+  `).join('');
+  container.innerHTML = `<div class="matrix-wrap"><table class="matrix-table"><thead><tr><th>所属文献</th><th>核心主张 (Claim)</th><th>量化证据 (Evidence)</th><th>原文定位</th><th>证据强度</th><th>论证边界</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+}
+
+function toggleSelectPaper(id, checked) {
+  checked ? selectedIds.add(id) : selectedIds.delete(id);
+  updateSelectionBar();
+  renderStats();
+  if (currentView === 'card') renderMainContent();
+}
+function selectAllVisible() {
+  const list = getFilteredPapers();
+  list.forEach((p) => selectedIds.add(p.id));
+  renderAll();
+  showToast(`已选中 ${list.length} 篇文献`);
+}
+function clearSelection() { selectedIds.clear(); renderAll(); showToast('已清空勾选'); }
+function updateSelectionBar() {
+  const el = document.getElementById('selectedCountText');
+  if (el) el.textContent = selectedIds.size === 0 ? '💡 勾选文献后，可一键生成 Word 综述素材或防幻觉 AI 写作 Prompt。' : `✅ 已勾选 ${selectedIds.size} 篇文献，点击右侧生成综述素材。`;
+}
+
+function autoResizeTextarea(el) {
+  if (!el) return;
+  const row = el.closest('.two-col, .three-col');
+  const targets = row ? Array.from(row.querySelectorAll('textarea')) : [el];
+  targets.forEach((ta) => { ta.style.height = '0px'; });
+  const heights = targets.map((ta) => (ta.scrollHeight > 0 ? ta.scrollHeight + 2 : 44));
+  const maxH = Math.max(44, ...heights);
+  targets.forEach((ta) => { ta.style.height = maxH + 'px'; });
+}
+
+function autoResizeAllTextareas(root = document) {
+  requestAnimationFrame(() => {
+    const seen = new Set();
+    root.querySelectorAll('#editorModal textarea').forEach((ta) => {
+      if (seen.has(ta)) return;
+      const row = ta.closest('.two-col, .three-col');
+      const targets = row ? Array.from(row.querySelectorAll('textarea')) : [ta];
+      targets.forEach((t) => seen.add(t));
+      autoResizeTextarea(ta);
+    });
+  });
+}
+
+window.addEventListener('resize', () => {
+  if (document.getElementById('editorModal')?.classList.contains('open')) {
+    autoResizeAllTextareas();
+  }
+});
+
+/* P0-2 修复：使用 getBoundingClientRect() 计算相对容器的精确偏移 */
+function initScrollSpy() {
+  const scrollBox = document.getElementById('modalBodyScroll');
+  if (!scrollBox) return;
+  scrollBox.addEventListener('scroll', () => {
+    const links = document.querySelectorAll('#stepNavBar a');
+    const containerTop = scrollBox.getBoundingClientRect().top;
+    let activeId = '';
+    links.forEach((a) => {
+      const target = document.getElementById(a.getAttribute('data-step'));
+      if (target) {
+        const relTop = target.getBoundingClientRect().top - containerTop;
+        if (relTop <= 75) activeId = a.getAttribute('data-step');
+      }
+    });
+    links.forEach((a) => a.classList.toggle('active-step', a.getAttribute('data-step') === activeId));
+  });
+}
+
+function openEditorToStep(id, stepId) {
+  openEditor(id, 'full');
+  setTimeout(() => {
+    const bodyScroll = document.getElementById('modalBodyScroll');
+    const target = document.getElementById(stepId);
+    if (bodyScroll && target) {
+      const top = target.getBoundingClientRect().top - bodyScroll.getBoundingClientRect().top + bodyScroll.scrollTop - 16;
+      bodyScroll.scrollTo({ top, behavior: 'smooth' });
+      target.classList.add('highlight-flash');
+      setTimeout(() => target.classList.remove('highlight-flash'), 1200);
+    }
+  }, 80);
+}
+
+function openEditor(id, initialMode = 'quick') {
+  const modal = document.getElementById('editorModal');
+  const deleteBtn = document.getElementById('deleteBtn');
+  document.getElementById('draftSavedBadge')?.classList.add('hidden');
+  const paper = id ? papers.find((p) => p.id === id) : null;
+
+  if (!paper) {
+    document.getElementById('editId').value = '';
+    document.getElementById('modalTitle').textContent = '➕ 新增文献精读卡';
+    deleteBtn?.classList.add('hidden');
+    ['f_titleZh', 'f_titleEn', 'f_authors', 'f_journal', 'f_yearDoi', 'f_tags', 'f_oneLiner', 'f_s1', 'f_s2', 'f_s6', 'f_s3a', 'f_s3b', 'f_s3c', 'f_missingInfo', 'f_figAudit', 'f_s5', 'f_s7', 'f_reviewer3', 'f_s8'].forEach((fid) => {
+      const el = document.getElementById(fid);
+      if (el) el.value = '';
+    });
+    document.getElementById('f_category').value = 'SCI';
+    document.getElementById('f_status').value = 'TODO';
+    document.getElementById('f_stars').value = '★★★★☆';
+    currentEvidences = [];
+    currentComponents = undefined;
+    currentKpi = undefined;
+    currentImageData = '';
+  } else {
+    document.getElementById('editId').value = paper.id;
+    document.getElementById('modalTitle').textContent = `✦ ${paper.titleZh || '文献详情'}`;
+    deleteBtn?.classList.remove('hidden');
+    document.getElementById('f_titleZh').value = paper.titleZh || '';
+    document.getElementById('f_titleEn').value = paper.titleEn || '';
+    document.getElementById('f_authors').value = paper.authors || '';
+    document.getElementById('f_journal').value = paper.journal || '';
+    document.getElementById('f_yearDoi').value = paper.yearDoi || '';
+    document.getElementById('f_category').value = paper.category || 'SCI';
+    document.getElementById('f_status').value = paper.status || 'TODO';
+    document.getElementById('f_stars').value = paper.stars || '★★★★☆';
+    document.getElementById('f_tags').value = paper.tags || '';
+    document.getElementById('f_oneLiner').value = paper.oneLiner || '';
+    document.getElementById('f_s1').value = paper.s1 || '';
+    document.getElementById('f_s2').value = paper.s2 || '';
+    document.getElementById('f_s6').value = paper.s6 || '';
+    document.getElementById('f_s3a').value = paper.s3a || '';
+    document.getElementById('f_s3b').value = paper.s3b || '';
+    document.getElementById('f_s3c').value = paper.s3c || '';
+    document.getElementById('f_missingInfo').value = paper.missingInfo || '';
+    document.getElementById('f_figAudit').value = paper.figAudit || '';
+    document.getElementById('f_s5').value = paper.s5 || '';
+    document.getElementById('f_s7').value = paper.s7 || '';
+    document.getElementById('f_reviewer3').value = paper.reviewer3 || '';
+    document.getElementById('f_s8').value = paper.s8 || '';
+    currentEvidences = JSON.parse(JSON.stringify(paper.evidences || []));
+    currentComponents = Array.isArray(paper.components) ? [...paper.components] : undefined;
+    currentKpi = paper.kpi ? JSON.parse(JSON.stringify(paper.kpi)) : undefined;
+    currentImageData = paper.imageData || '';
+  }
+
+  renderEvidenceEditorList();
+  renderImagePreview();
+  modal.classList.add('open');
+  setAuditMode(paper ? initialMode : 'full');
+  const bodyScroll = document.getElementById('modalBodyScroll');
+  if (bodyScroll) bodyScroll.scrollTop = 0;
+}
+
+function closeModal(modalId) { document.getElementById(modalId)?.classList.remove('open'); }
+
+function setAuditMode(mode) {
+  const fullContainer = document.getElementById('fullEditorContainer');
+  const quickContainer = document.getElementById('quickCardContainer');
+  const stepNav = document.getElementById('stepNavBar');
+  const btnFull = document.getElementById('btnModeFull');
+  const btnQuick = document.getElementById('btnModeQuick');
+
+  if (mode === 'quick') {
+    fullContainer.classList.add('hidden');
+    stepNav?.classList.add('hidden');
+    quickContainer.classList.remove('hidden');
+    btnQuick.classList.add('active');
+    btnFull.classList.remove('active');
+    renderQuickCardView();
+  } else {
+    quickContainer.classList.add('hidden');
+    fullContainer.classList.remove('hidden');
+    stepNav?.classList.remove('hidden');
+    btnFull.classList.add('active');
+    btnQuick.classList.remove('active');
+    autoResizeAllTextareas();
+  }
+}
+
+function collectFormData() {
+  syncEvidenceInputsFromDOM();
+  return {
+    id: document.getElementById('editId').value || 'p_' + Date.now(),
+    titleZh: document.getElementById('f_titleZh').value.trim(),
+    titleEn: document.getElementById('f_titleEn').value.trim(),
+    authors: document.getElementById('f_authors').value.trim(),
+    journal: document.getElementById('f_journal').value.trim(),
+    yearDoi: document.getElementById('f_yearDoi').value.trim(),
+    category: document.getElementById('f_category').value,
+    status: document.getElementById('f_status').value,
+    stars: document.getElementById('f_stars').value,
+    components: currentComponents,
+    kpi: currentKpi,
+    tags: document.getElementById('f_tags').value.trim(),
+    oneLiner: document.getElementById('f_oneLiner').value.trim(),
+    s1: document.getElementById('f_s1').value.trim(),
+    s2: document.getElementById('f_s2').value.trim(),
+    s6: document.getElementById('f_s6').value.trim(),
+    s3a: document.getElementById('f_s3a').value.trim(),
+    s3b: document.getElementById('f_s3b').value.trim(),
+    s3c: document.getElementById('f_s3c').value.trim(),
+    missingInfo: document.getElementById('f_missingInfo').value.trim(),
+    evidences: currentEvidences,
+    figAudit: document.getElementById('f_figAudit').value.trim(),
+    imageData: currentImageData,
+    s5: document.getElementById('f_s5').value.trim(),
+    s7: document.getElementById('f_s7').value.trim(),
+    reviewer3: document.getElementById('f_reviewer3').value.trim(),
+    s8: document.getElementById('f_s8').value.trim()
+  };
+}
+
+/* A2/A3 修复：优先读取显式 KPI 三元组（产出→代价→边界）与贡献率分解，剥离 [AI推测]/[原文矛盾] 噪声 */
+function stripAuditAnnotations(text) {
+  return String(text || '')
+    .replace(/\[AI推测\][^。；\n)]*/gi, '')
+    .replace(/\[AI推断\][^。；\n)]*/gi, '')
+    .replace(/\[原文未披露\][^。；\n)]*/gi, '')
+    .replace(/\[原文矛盾\][^。；\n)]*/gi, '');
+}
+
+function extractBentoMetrics(d) {
+  const kpis = [];
+  const breakdownBars = [];
+
+  const typeMap = {
+    sim: 'SIM · 仿真优化',
+    exp: 'EXP · 实验实证',
+    review: 'REVIEW · 综述',
+    mech: 'MECH · 机理方法',
+    social: 'SOCIAL · 社科实证'
+  };
+
+  // 1. 最高优先级：读取铁律 7 顶层三槽结构 d.kpi (headline / grounds / limits)
+  if (d.kpi && d.kpi.headline) {
+    const tLabel = typeMap[d.kpi.type] || 'HEADLINE';
+    const h = d.kpi.headline || {};
+    const g = d.kpi.grounds || {};
+    const l = d.kpi.limits || {};
+    kpis.push({
+      eyebrow: `${tLabel} · 最硬结论`,
+      num: h.num || null,
+      label: h.label || '核心结论',
+      context: h.context || ''
+    });
+    kpis.push({
+      eyebrow: 'GROUNDS · 证据的代价',
+      num: g.num || null,
+      label: g.label || '校验与样本基础',
+      context: g.context || (d.s3b ? d.s3b.slice(0, 80) : '未填写校验口径')
+    });
+    kpis.push({
+      eyebrow: 'LIMITS · 失效边界',
+      num: l.num || null,
+      label: l.label || '适用边界与外推限制',
+      context: l.context || (d.s7 ? d.s7.slice(0, 80) : '未填写失效边界')
+    });
+  } else {
+    // 2. 兼容兜底：构造结构化三槽，避免孤立单卡出现
+    const ev0 = (d.evidences || [])[0] || {};
+    kpis.push({
+      eyebrow: 'HEADLINE · 核心主张',
+      num: (ev0.kpi && ev0.kpi.num) || null,
+      label: (ev0.kpi && ev0.kpi.label) || ev0.claim || '核心结论',
+      context: ev0.evidence ? `${ev0.evidence.slice(0, 90)}${ev0.location ? '（' + ev0.location + '）' : ''}` : (d.s6 || '未填写核心结论')
+    });
+    kpis.push({
+      eyebrow: 'GROUNDS · 证据与校验',
+      num: null,
+      label: '方法与校验基础',
+      context: stripAuditAnnotations(d.s3b || d.s3a || '待补充方法校验信息').slice(0, 110)
+    });
+    kpis.push({
+      eyebrow: 'LIMITS · 失效边界',
+      num: null,
+      label: '局限与复现缺失',
+      context: (d.s7 || d.missingInfo || '待补充批判性审读').slice(0, 110)
+    });
+  }
+
+  // 3. 专项提取方差贡献率/占比分解条（严格避免拆分小数）
+  const sources = [
+    ...(d.evidences || []).map((e) => ({ text: stripAuditAnnotations(e.evidence || ''), label: e.claim || '' })),
+    { text: stripAuditAnnotations(d.s6 || ''), label: '核心结论关键指标' }
+  ];
+  const fullStatsText = sources.map((s) => s.text).join('；');
+  const contribRegex = /([^\s，。；：、（）()0-9.]{2,12}?)(?:方差)?贡献率(?:达|为|仅)?\s*(\d+(?:\.\d+)?)%/g;
+  let m;
+  while ((m = contribRegex.exec(fullStatsText)) !== null) {
+    const rawLabel = m[1].replace(/^(?:显示|表明|加上|以及|和|与|其中|而)/, '').trim();
+    const numVal = parseFloat(m[2]);
+    if (rawLabel.length >= 2 && numVal > 0 && numVal <= 100 && !breakdownBars.some((b) => b.label === rawLabel)) {
+      breakdownBars.push({ label: rawLabel, val: numVal });
+    }
+    if (breakdownBars.length >= 4) break;
+  }
+
+  return { kpis, breakdownBars };
+}
+
+function extractTechPills(d) {
+  if (Array.isArray(d.components) && d.components.length > 0) {
+    return d.components.slice(0, 6);
+  }
+  const cleanText = stripAuditAnnotations(`${d.s3b || ''} ${d.s3c || ''}`);
+  const pills = [];
+  const patterns = [
+    /Type\s*\d+[a-zA-Z0-9-]*/g,
+    /L\d+\(\d+[⁴³²\d]+\)/g,
+    /\b(?:ANOVA|SNR|PID|TRNSYS|Fluent|EnergyPlus|Python|MATLAB|Minitab|CFD)\b/gi
+  ];
+  patterns.forEach((re) => {
+    const matches = cleanText.match(re) || [];
+    matches.forEach((token) => {
+      const norm = token.trim();
+      if (!pills.some((p) => p.toLowerCase() === norm.toLowerCase())) pills.push(norm);
+    });
+  });
+  return pills.slice(0, 6);
+}
+
+function renderQuickCardView() {
+  const box = document.getElementById('quickCardContainer');
+  if (!box) return;
+  const d = collectFormData();
+  const totalEv = (d.evidences || []).length;
+  const topEv = (d.evidences || []).slice(0, 2);
+  const { kpis, breakdownBars } = extractBentoMetrics(d);
+  const techPills = extractTechPills(d);
+
+  const hasBars = breakdownBars.length >= 2;
+  const topRowHtml = kpis.length
+    ? `<div class="bento-top-row ${kpis.length === 2 ? 'two-col-only' : ''}">
+        ${kpis.map((k, idx) => `
+          <div class="bento-glass ${idx === 0 ? 'warm-tint' : ''} bento-kpi-card">
+            <div class="bento-kpi-eyebrow">${escapeHtml(k.eyebrow)}</div>
+            ${k.num ? `<div class="bento-kpi-num">${escapeHtml(k.num)}</div>` : `<div class="bento-kpi-qual">${escapeHtml(k.label)}</div>`}
+            ${k.num ? `<div class="bento-kpi-label">${escapeHtml(k.label)}</div>` : ''}
+            ${k.context ? `<div class="bento-kpi-context">${escapeHtml(k.context)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>`
+    : '';
+
+  const breakdownHtml = hasBars
+    ? `<div class="bento-glass bento-bars-card">
+        <div class="bento-kpi-eyebrow" style="margin-bottom:2px;">ANOVA VARIANCE CONTRIBUTION · 参数贡献率分解</div>
+        ${breakdownBars.map((b, i) => `
+          <div class="bento-bar-row">
+            <div class="bento-bar-meta">
+              <span>${escapeHtml(b.label)}</span>
+              <span class="bento-bar-val">${b.val}%</span>
+            </div>
+            <div class="bento-bar-track">
+              <div class="bento-bar-fill" style="width:${Math.max(4, Math.min(100, b.val))}%; opacity:${i === 0 ? 1 : i === 1 ? 0.72 : 0.45};"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>`
+    : '';
+
+  const evHtml = topEv.length
+    ? topEv.map((e, i) => `
+        <div class="bento-ev-item">
+          <div><strong>[#${i + 1}] ${escapeHtml(e.claim || '')}</strong> <span class="loc-tag">${escapeHtml(e.location || '未标页码')}</span></div>
+          <div style="margin-top:4px; color:var(--ink-secondary);">${escapeHtml(e.evidence || '')}</div>
+        </div>
+      `).join('')
+    : '<div style="font-size:12.5px; color:var(--text-muted); margin-top:6px;">暂无证据卡记录</div>';
+
+  const boundaryText = [d.s7 ? `【局限】${d.s7}` : '', d.missingInfo ? `【缺失与矛盾】${d.missingInfo}` : ''].filter(Boolean).join('\n') || '未填写边界条件';
+
+  box.innerHTML = `
+    <div class="bento-sheet">
+      <div class="bento-glass bento-hero">
+        <div class="bento-title-zh">${escapeHtml(d.titleZh || '未命名文献')}</div>
+        <div class="bento-title-en">${escapeHtml(d.titleEn || '')}</div>
+        <div class="bento-meta">
+          <span class="badge badge-cat">${d.category === 'SCI' ? 'SCI' : '中文核心'}</span>
+          <span class="badge ${d.status === 'DONE' ? 'badge-done' : 'badge-todo'}">${d.status === 'DONE' ? '✓ 已审计' : '⏳ 待补充'}</span>
+          <span>👤 ${escapeHtml(d.authors || '—')}</span>
+          <span>📰 ${escapeHtml(d.journal || '—')}</span>
+          <span class="loc-tag">${escapeHtml(d.yearDoi || '—')}</span>
+          <span style="color:var(--terracotta);">${escapeHtml(d.stars || '')}</span>
+        </div>
+        <div class="bento-thesis">“${escapeHtml(d.oneLiner || '未填写一句话定位')}”</div>
+      </div>
+
+      ${topRowHtml}
+      ${breakdownHtml}
+
+      <div class="bento-grid-2">
+        <div class="bento-glass warm-tint bento-box">
+          <h4>🧩 研究空白 · Research Gap</h4>
+          <p>${escapeHtml(d.s2 || d.s1 || '未填写')}</p>
+        </div>
+        <div class="bento-glass bento-box">
+          <h4>⚙️ 方法架构与已验证组件</h4>
+          ${techPills.length ? `<div class="bento-tech-pills">${techPills.map((t) => `<span class="bento-tech-pill">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+          <p><strong>架构：</strong>${escapeHtml(d.s3a || '—')}
+<strong>组件/验证：</strong>${escapeHtml(d.s3b || '—')}</p>
+        </div>
+      </div>
+
+      <div class="bento-grid-2">
+        <div class="bento-glass bento-box">
+          <h4>🎯 核心结论与 Top ${topEv.length} 硬核证据（共 ${totalEv} 条）</h4>
+          <p style="font-weight:600; color:var(--ink);">${escapeHtml(d.s6 || '未填写核心结论')}</p>
+          ${evHtml}
+        </div>
+        <div class="bento-glass bento-box b-boundary">
+          <h4>⚠️ 边界与局限审计（防盲目引用）</h4>
+          <p>${escapeHtml(boundaryText)}</p>
+        </div>
+      </div>
+
+      ${d.imageData ? `
+        <div class="bento-glass bento-box" style="text-align:center;">
+          <h4>🖼️ 核心架构图 / 结果图（点击全屏放大）</h4>
+          <img src="${d.imageData}" onclick="openLightbox(this.src)" style="max-width:100%; max-height:290px; border-radius:var(--r-md); margin-top:8px; cursor:zoom-in;" />
+        </div>
+      ` : ''}
+
+      <div class="bento-glass bento-box">
+        <h4>✦ 可直接复用的科研资产</h4>
+        <p>${escapeHtml(d.s8 || '未填写可复用清单')}</p>
+      </div>
+
+      <div class="bento-switch-bar" onclick="setAuditMode('full')">
+        📖 切换至「九步深度档案」查看全部 ${totalEv} 条证据、完整参数与编辑内容 ➔
+      </div>
+    </div>
+  `;
+}
+
+function syncEvidenceInputsFromDOM() {
+  const items = document.querySelectorAll('#evidenceListContainer .ev-item');
+  if (!items.length) return;
+  currentEvidences = Array.from(items).map((item, idx) => {
+    const prev = currentEvidences[idx] || {};
+    const obj = {
+      claim: item.querySelector('.ev-claim')?.value.trim() || '',
+      evidence: item.querySelector('.ev-evidence')?.value.trim() || '',
+      location: item.querySelector('.ev-location')?.value.trim() || '',
+      strength: item.querySelector('.ev-strength')?.value.trim() || '',
+      canProve: item.querySelector('.ev-can')?.value.trim() || '',
+      cannotProve: item.querySelector('.ev-cannot')?.value.trim() || ''
+    };
+    if (prev.kpi) obj.kpi = prev.kpi;
+    return obj;
+  });
+}
+
+function renderEvidenceEditorList() {
+  const container = document.getElementById('evidenceListContainer');
+  if (!container) return;
+  if (!currentEvidences.length) {
+    container.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted);">暂无证据卡，前 2 条将自动置顶至 Bento 一页结论卡。</div>`;
+    return;
+  }
+  container.innerHTML = currentEvidences.map((ev, idx) => `
+    <div class="ev-item">
+      <div class="ev-header">
+        <span class="ev-badge-num">EVIDENCE #${idx + 1} ${idx < 2 ? '<span class="badge badge-done" style="margin-left:6px;">置顶 Bento 卡</span>' : ''}</span>
+        <button type="button" class="btn btn-danger-soft btn-sm" onclick="removeEvidenceCard(${idx})">删除</button>
+      </div>
+      <div class="two-col">
+        <div class="field-group"><label>核心主张 (Claim)</label><input type="text" class="ev-claim" value="${escapeHtml(ev.claim || '')}" oninput="markDraftDirty()" /></div>
+        <div class="field-group"><label>原文定位 (PDF页码 / Fig / Table)</label><input type="text" class="ev-location" value="${escapeHtml(ev.location || '')}" oninput="markDraftDirty()" /></div>
+      </div>
+      <div class="field-group"><label>量化数值与证据 (Evidence)</label><textarea class="ev-evidence" oninput="markDraftDirty(); autoResizeTextarea(this)">${escapeHtml(ev.evidence || '')}</textarea></div>
+      <div class="three-col">
+        <div class="field-group"><label>证据强度</label><input type="text" class="ev-strength" value="${escapeHtml(ev.strength || '')}" oninput="markDraftDirty()" /></div>
+        <div class="field-group"><label>✓ 能证明什么</label><input type="text" class="ev-can" value="${escapeHtml(ev.canProve || '')}" oninput="markDraftDirty()" /></div>
+        <div class="field-group"><label>✕ 不能证明什么</label><input type="text" class="ev-cannot" value="${escapeHtml(ev.cannotProve || '')}" oninput="markDraftDirty()" /></div>
+      </div>
+    </div>
+  `).join('');
+  autoResizeAllTextareas(container);
+}
+
+function addEvidenceCard() {
+  syncEvidenceInputsFromDOM();
+  currentEvidences.push({ claim: '', evidence: '', location: '', strength: '强', canProve: '', cannotProve: '' });
+  renderEvidenceEditorList();
+  markDraftDirty();
+}
+function removeEvidenceCard(idx) {
+  syncEvidenceInputsFromDOM();
+  currentEvidences.splice(idx, 1);
+  renderEvidenceEditorList();
+  markDraftDirty();
+}
+
+function insertLayerTag(tag) {
+  const ta = document.getElementById('f_s5');
+  if (!ta) return;
+  const s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+  const prefix = s > 0 && ta.value[s - 1] !== '\n' ? '\n' : '';
+  ta.value = ta.value.slice(0, s) + prefix + tag + ta.value.slice(e);
+  ta.focus();
+  autoResizeTextarea(ta);
+  markDraftDirty();
+}
+
+function handleImageUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 1100;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      let q = 0.84, dataUrl = canvas.toDataURL('image/jpeg', q);
+      while (dataUrl.length > 280000 && q > 0.3) { q -= 0.1; dataUrl = canvas.toDataURL('image/jpeg', q); }
+      currentImageData = dataUrl;
+      renderImagePreview();
+      markDraftDirty();
+      showToast('图片已压缩加载，点击图片可全屏缩放');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* P0-3 修复：使用 openLightbox(this.src) 避免 base64 字符串重复写入 onclick 属性 */
+function renderImagePreview() {
+  const box = document.getElementById('imgPreviewBox');
+  if (!box) return;
+  box.innerHTML = currentImageData
+    ? `<img src="${currentImageData}" onclick="openLightbox(this.src)" /><div style="margin-top:6px;"><button type="button" class="btn btn-danger-soft btn-sm" onclick="removeUploadedImage()">🗑 移除截图</button></div>`
+    : `<span style="font-size:12px; color:var(--text-muted);">暂未上传截图</span>`;
+}
+function removeUploadedImage() { currentImageData = ''; renderImagePreview(); markDraftDirty(); }
+
+function openLightbox(src) {
+  const overlay = document.getElementById('imageLightbox');
+  const img = document.getElementById('lightboxImg');
+  if (!overlay || !img) return;
+  img.src = src;
+  resetLightboxZoom();
+  overlay.classList.add('open');
+}
+function closeLightbox() { document.getElementById('imageLightbox')?.classList.remove('open'); }
+function resetLightboxZoom() { lbScale = 1; lbX = 0; lbY = 0; applyLightboxTransform(); }
+function applyLightboxTransform() {
+  const img = document.getElementById('lightboxImg');
+  if (img) img.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
+}
+function initLightboxEvents() {
+  const overlay = document.getElementById('imageLightbox');
+  const img = document.getElementById('lightboxImg');
+  if (!overlay || !img) return;
+  overlay.addEventListener('wheel', (e) => {
+    if (!overlay.classList.contains('open')) return;
+    e.preventDefault();
+    lbScale = Math.min(4, Math.max(0.5, lbScale + (e.deltaY < 0 ? 0.15 : -0.15)));
+    applyLightboxTransform();
+  }, { passive: false });
+  img.addEventListener('mousedown', (e) => { lbDragging = true; lbStartX = e.clientX - lbX; lbStartY = e.clientY - lbY; });
+  window.addEventListener('mousemove', (e) => { if (!lbDragging) return; lbX = e.clientX - lbStartX; lbY = e.clientY - lbStartY; applyLightboxTransform(); });
+  window.addEventListener('mouseup', () => { lbDragging = false; });
+}
+
+/* P2-7 修复：本地草稿存储异常时显式提示，不再静默吞错 */
+function markDraftDirty() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    const badge = document.getElementById('draftSavedBadge');
+    try {
+      localStorage.setItem(LS_DRAFT_KEY, JSON.stringify(collectFormData()));
+      if (badge) {
+        badge.textContent = '✓ 草稿已暂存';
+        badge.classList.remove('hidden');
+      }
+    } catch (e) {
+      if (badge) {
+        badge.textContent = '⚠️ 草稿暂存空间已满，请直接点击保存';
+        badge.classList.remove('hidden');
+      }
+    }
+  }, 500);
+}
+
+async function savePaper() {
+  const data = collectFormData();
+  if (!data.titleZh) { showToast('⚠️ 请至少填写中文标题'); return; }
+  await dbPutPaper(data);
+  document.getElementById('editId').value = data.id;
+  safeStorageRemove(LS_DRAFT_KEY);
+  document.getElementById('draftSavedBadge')?.classList.add('hidden');
+  renderAll();
+  if (!document.getElementById('quickCardContainer').classList.contains('hidden')) renderQuickCardView();
+  showToast('💾 已保存到本地数据库');
+}
+
+async function deletePaper() {
+  const id = document.getElementById('editId').value;
+  if (!id || !confirm('确定要删除这篇文献的精读记录吗？')) return;
+  await dbDeletePaper(id);
+  closeModal('editorModal');
+  renderAll();
+  showToast('🗑 已删除');
+}
+
+function exportSingleMarkdown() {
+  const d = collectFormData();
+  const evText = (d.evidences || []).map((e, i) => `### 证据 #${i + 1}：${e.claim}
+- **证据**：${e.evidence}
+- **定位**：${e.location}
+- **能证明**：${e.canProve}
+- **不能证明**：${e.cannotProve}`).join('\n\n');
+  const md = `# ${d.titleZh}
+> ${d.titleEn} | ${d.authors} | ${d.journal} (${d.yearDoi})
+
+## 一句话定位
+${d.oneLiner}
+
+## 研究问题与 Gap
+- ${d.s1}
+- ${d.s2}
+
+## 方法与复现审计
+- 架构：${d.s3a}
+- 组件与验证：${d.s3b}
+- 变量与优化：${d.s3c}
+- 缺失与矛盾：${d.missingInfo}
+
+## 证据锚点
+${evText}
+
+## 核心结论
+${d.s6}
+
+## 局限与复用
+- 局限：${d.s7}
+- 复用：${d.s8}
+`;
+  triggerDownload(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${(d.titleZh || 'paper').replace(/[\\/:*?"<>|]/g, '_')}.md`);
+  showToast('📄 已导出 Markdown');
+}
+
+function copyOnePageText() {
+  const d = collectFormData();
+  const topEv = (d.evidences || []).slice(0, 2).map((e, i) => `  [${i + 1}] ${e.claim}：${e.evidence} (${e.location})`).join('\n');
+  copyToClipboard(`【${d.titleZh}】(${d.journal}, ${d.yearDoi})
+• 定位：${d.oneLiner}
+• Gap：${d.s2 || d.s1}
+• 方法：${d.s3a} | ${d.s3b}
+• 结论：${d.s6}
+• 硬核证据：
+${topEv}
+• 局限：${d.s7}
+• 复用：${d.s8}`, '📋 一页结论卡已复制');
+}
+
+function openBatchImportModal() {
+  const input = document.getElementById('batchJsonInput');
+  if (input) input.value = '';
+  document.getElementById('batchImportModal').classList.add('open');
+}
+function copyAIPrompt() {
+  copyToClipboard(typeof AI_PARSE_PROMPT_TEMPLATE !== 'undefined' ? AI_PARSE_PROMPT_TEMPLATE : '', '📋 跨学科 AI 精读提示词已复制');
+}
+async function executeBatchImport() {
+  const raw = document.getElementById('batchJsonInput')?.value.trim();
+  if (!raw) { showToast('⚠️ 请先粘贴 JSON'); return; }
+  let parsed;
+  try { parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()); } catch (e) { showToast('❌ JSON 格式错误'); return; }
+  const list = Array.isArray(parsed) ? parsed : [parsed];
+  let added = 0, updated = 0;
+  list.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    if (!item.evidences) item.evidences = [];
+    const mIdx = papers.findIndex((p) => (item.id && p.id === item.id) || (item.titleEn && p.titleEn && p.titleEn.trim().toLowerCase() === item.titleEn.trim().toLowerCase()));
+    if (mIdx >= 0) { item.id = papers[mIdx].id; papers[mIdx] = { ...papers[mIdx], ...item }; updated++; }
+    else { if (!item.id) item.id = `p_${Date.now()}_${idx}`; papers.unshift(item); added++; }
+  });
+  await dbSaveAllPapers(papers);
+  closeModal('batchImportModal');
+  renderAll();
+  showToast(`✅ 导入完成：新增 ${added} 篇，更新 ${updated} 篇`);
+}
+
+function exportJSON() {
+  triggerDownload(new Blob([JSON.stringify(papers, null, 2)], { type: 'application/json;charset=utf-8' }), `Literature_Backup_v1.0.0_${new Date().toISOString().slice(0, 10)}.json`);
+  showToast(`⬇ 已备份 ${papers.length} 篇文献`);
+}
+
+/* P1-5 修复：导入备份时统一采用字段增量合并语义，与批量导入保持一致 */
+function importJSONFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) { showToast('❌ 格式错误'); return; }
+      if (!confirm(`检测到 ${data.length} 篇文献，确认合并导入？`)) return;
+      data.forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        const idx = papers.findIndex((p) => (item.id && p.id === item.id) || (item.titleEn && p.titleEn && p.titleEn.trim().toLowerCase() === item.titleEn.trim().toLowerCase()));
+        if (idx >= 0) {
+          item.id = papers[idx].id;
+          papers[idx] = { ...papers[idx], ...item };
+        } else {
+          if (!item.id) item.id = `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          papers.push(item);
+        }
+      });
+      await dbSaveAllPapers(papers);
+      renderAll();
+      showToast('⬆ 恢复成功（已安全合并）');
+    } catch (err) { showToast('❌ 读取失败'); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function formatAuthorsGBT(rawAuthors) {
+  const listPart = (rawAuthors || '').split('|')[0].trim();
+  if (!listPart) return '佚名';
+  const cleaned = listPart.replace(/（通讯）|\(通讯\)|\*|等$/g, '').trim();
+  const names = cleaned.split(/[,，、;；]/).map((s) => s.trim()).filter(Boolean);
+  if (names.length <= 3) return names.join(', ');
+  const isEnglish = /^[A-Za-z\s.-]+$/.test(names[0]);
+  return `${names.slice(0, 3).join(', ')}, ${isEnglish ? 'et al' : '等'}`;
+}
+
+function getTargetPapersForSynthesis() { return selectedIds.size > 0 ? papers.filter((p) => selectedIds.has(p.id)) : getFilteredPapers(); }
+function openSynthesisModal() {
+  if (!getTargetPapersForSynthesis().length) { showToast('⚠️ 无可用文献'); return; }
+  document.getElementById('synthesisModal').classList.add('open');
+  generateSynthesis('review');
+}
+function generateSynthesis(mode) {
+  const list = getTargetPapersForSynthesis();
+  const out = document.getElementById('synthesisOutput');
+  if (!out) return;
+  let text = '';
+  if (mode === 'review') {
+    text += `【研究现状、核心结论与 Research Gap 综述骨架】（共 ${list.length} 篇｜提示：建议复制后使用「模式C」让 AI 润色为连贯学术段落）
+
+`;
+    list.forEach((p, idx) => {
+      const year = (p.yearDoi || '').split('|')[0].trim();
+      const evSummary = (p.evidences || []).map((e) => `${e.claim}（${e.evidence}，见 ${e.location}）`).join('；');
+      const limitText = p.s7 || p.missingInfo;
+      text += `[${idx + 1}] ${formatAuthorsGBT(p.authors)}（${year}）围绕“${p.s1 || p.titleZh}”展开研究，采用${p.s3a || '相应研究架构'}。${p.s6 || p.oneLiner}${evSummary ? '关键量化证据表明：' + evSummary + '。' : ''}${limitText ? '然而，该研究仍存在以下边界与局限：' + limitText + '。' : ''}
+
+`;
+    });
+    text += `--------------------------------------------------------------------
+【参考文献列表（GB/T 7714 格式草稿）】
+`;
+    list.forEach((p, idx) => {
+      const parts = (p.yearDoi || '').split('|');
+      const title = p.category === 'SCI' && p.titleEn ? p.titleEn : p.titleZh;
+      const journalClean = (p.journal || '').replace(/（(?:中科院|JCR|分区|核心|北大|CSCD).*?）/g, '').trim();
+      text += `[${idx + 1}] ${formatAuthorsGBT(p.authors)}. ${title}[J]. ${journalClean}, ${(parts[0] || '').trim()}${parts[1] ? ', DOI: ' + parts[1].trim() : ''}.
+`;
+    });
+  } else if (mode === 'method') {
+    text += `【研究架构、核心工具参数与复现边界对照表】（共 ${list.length} 篇）
+
+`;
+    list.forEach((p, idx) => {
+      text += `【文献 ${idx + 1}】${p.titleZh}（${p.journal}）
+• 架构：${p.s3a || '—'}
+• 组件/验证：${p.s3b || '—'}
+• 变量/优化：${p.s3c || '—'}
+• ⚠️ 缺失与边界：${p.missingInfo || '—'}
+--------------------------------------------------------------------
+`;
+    });
+  } else {
+    text += `请你作为资深学术审稿人与论文写作专家，严格基于我下方提供的【已审计文献证据库】，撰写一段逻辑严密的《文献综述》正文（严禁编造任何未出现的数值、年份或结论，用 [1][2] 标注引用）：
+
+`;
+    list.forEach((p, idx) => {
+      const evStr = (p.evidences || []).map((e) => `[主张:${e.claim} | 数据:${e.evidence} | 定位:${e.location}]`).join('；');
+      text += `[${idx + 1}] ${p.titleZh} (${p.titleEn || ''}) | ${p.authors} / ${p.journal} (${p.yearDoi})
+    - 方法：${p.s3a}；${p.s3b}
+    - 结论：${p.s6}
+    - 证据：${evStr || '无'}
+    - 局限：${p.s7}
+
+`;
+    });
+  }
+  out.value = text;
+}
+function copySynthesis() { const v = document.getElementById('synthesisOutput')?.value; if (v) copyToClipboard(v, '📋 综述素材已复制'); }
+function downloadWordDoc() {
+  const v = document.getElementById('synthesisOutput')?.value;
+  if (!v) return;
+  const htmlDoc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body style="font-family:'SimSun',serif;font-size:12pt;line-height:1.8;">${escapeHtml(v).replace(/\n/g, '<br/>')}</body></html>`;
+  triggerDownload(new Blob(['﻿', htmlDoc], { type: 'application/msword;charset=utf-8' }), `文献综述素材_v1.0.0_${new Date().toISOString().slice(0, 10)}.doc`);
+  showToast('📄 Word 文档已开始下载');
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function highlightText(text, query) {
+  const safe = escapeHtml(text);
+  if (!query) return safe;
+  try { return safe.replace(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>'); } catch (e) { return safe; }
+}
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function copyToClipboard(text, msg) {
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+  else fallbackCopy(text, msg);
+}
+function fallbackCopy(text, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('❌ 复制失败'); }
+  document.body.removeChild(ta);
+}
+let toastTimer = null;
+function showToast(msg) {
+  const box = document.getElementById('toastBox');
+  if (!box) return;
+  box.textContent = msg; box.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('show'), 2600);
+}
+
+</script>
+</body>
+</html>
