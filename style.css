@@ -32,6 +32,22 @@
   --font-serif: "Newsreader", "Tiempos Text", "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+  --mix-body-bg: #F0EEE6;
+  --mix-header-bg: rgba(240, 238, 230, 0.85);
+  --mix-backdrop-bg: rgba(240, 238, 230, 0.32);
+  --mix-panel-bg: rgba(250, 249, 245, 0.68);
+  --mix-panel-border: rgba(255, 255, 255, 0.72);
+  --mix-panel-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.85), 0 24px 60px -12px rgba(20, 20, 19, 0.14);
+  --mix-modal-header-bg: rgba(240, 238, 230, 0.75);
+  --mix-stepnav-bg: rgba(248, 246, 240, 0.88);
+  --mix-card-bg: #FFFFFF;
+  --mix-card-border: rgba(20, 20, 19, 0.08);
+  --mix-card-shadow: 0 2px 8px rgba(28, 25, 23, 0.035);
+  --mix-card-warm-bg: #FCF8F4;
+  --mix-card-warm-border: rgba(200, 122, 96, 0.22);
+  --kpi-headline: #C87A60;
+  --kpi-grounds: #4A6B82;
+  --kpi-limits: #B85C5C;
 }
 
 [data-theme="dark"] {
@@ -55,6 +71,22 @@
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.62);
+  --mix-body-bg: #161513;
+  --mix-header-bg: rgba(22, 21, 19, 0.85);
+  --mix-backdrop-bg: rgba(20, 18, 16, 0.34);
+  --mix-panel-bg: rgba(34, 31, 28, 0.64);
+  --mix-panel-border: rgba(255, 255, 255, 0.14);
+  --mix-panel-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 24px 60px -12px rgba(0, 0, 0, 0.52);
+  --mix-modal-header-bg: rgba(28, 26, 23, 0.78);
+  --mix-stepnav-bg: rgba(30, 28, 25, 0.86);
+  --mix-card-bg: rgba(46, 42, 37, 0.94);
+  --mix-card-border: rgba(255, 255, 255, 0.12);
+  --mix-card-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --mix-card-warm-bg: rgba(56, 46, 40, 0.94);
+  --mix-card-warm-border: rgba(212, 140, 115, 0.26);
+  --kpi-headline: #D48C73;
+  --kpi-grounds: #7DA3BD;
+  --kpi-limits: #D97A7A;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -940,25 +972,23 @@ mark { background: var(--terracotta-soft); color: var(--terracotta); padding: 0 
 
 
 /* ==========================================================================
-   MIX 结合版定稿外观（强虚化暖奶油遮罩 + 暖白玻璃面板 + 实底白卡 + 三槽语义色）
+   MIX 结合版定稿外观（全 CSS 变量联动日/夜间模式，零硬编码浅色字面值）
    ========================================================================== */
-body { background: #F0EEE6; }
-.glass-header { background: rgba(240, 238, 230, 0.85); }
+body { background: var(--mix-body-bg); }
+.glass-header { background: var(--mix-header-bg); }
 
 .modal-backdrop {
-  background: rgba(240, 238, 230, 0.32);
+  background: var(--mix-backdrop-bg);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
 .modal-panel {
-  background: rgba(250, 249, 245, 0.68);
+  background: var(--mix-panel-bg);
   backdrop-filter: blur(18px) saturate(155%);
   -webkit-backdrop-filter: blur(18px) saturate(155%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--mix-panel-border);
   border-radius: 22px;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
-    0 24px 60px -12px rgba(20, 20, 19, 0.14);
+  box-shadow: var(--mix-panel-shadow);
   opacity: 0;
   transform: translateY(16px) scale(0.96);
   transition:
@@ -970,8 +1000,8 @@ body { background: #F0EEE6; }
   opacity: 1;
   transform: translateY(0) scale(1);
 }
-.modal-header { background: rgba(240, 238, 230, 0.75); }
-.step-nav { background: rgba(248, 246, 240, 0.88); }
+.modal-header { background: var(--mix-modal-header-bg); }
+.step-nav { background: var(--mix-stepnav-bg); }
 
 .bento-sheet,
 #fullEditorContainer {
@@ -984,48 +1014,21 @@ body { background: #F0EEE6; }
 .bento-box,
 .audit-box,
 .ev-item {
-  background: #FFFFFF;
+  background: var(--mix-card-bg);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border: 1px solid rgba(20, 20, 19, 0.08);
-  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.035);
+  border: 1px solid var(--mix-card-border);
+  box-shadow: var(--mix-card-shadow);
 }
 .bento-glass.warm-tint {
-  background: #FCF8F4;
-  border-color: rgba(200, 122, 96, 0.22);
+  background: var(--mix-card-warm-bg);
+  border-color: var(--mix-card-warm-border);
 }
 .audit-box.accent-primary {
   border-left: 3.5px solid var(--terracotta);
 }
 
-/* 三槽大数字语义色（报喜陶橙 / 依据石板蓝 / 边界玫红） */
-.bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: #C87A60; }
-.bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: #4A6B82; }
-.bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: #B85C5C; }
-
-/* 夜间书房模式 MIX 适配 */
-[data-theme="dark"] body { background: #161513; }
-[data-theme="dark"] .glass-header { background: rgba(22, 21, 19, 0.85); }
-[data-theme="dark"] .modal-backdrop { background: rgba(20, 18, 16, 0.34); }
-[data-theme="dark"] .modal-panel {
-  background: rgba(34, 31, 28, 0.64);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-[data-theme="dark"] .modal-header { background: rgba(28, 26, 23, 0.78); }
-[data-theme="dark"] .step-nav { background: rgba(30, 28, 25, 0.86); }
-[data-theme="dark"] .bento-glass,
-[data-theme="dark"] .bento-box,
-[data-theme="dark"] .audit-box,
-[data-theme="dark"] .ev-item {
-  background: rgba(46, 42, 37, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-[data-theme="dark"] .bento-glass.warm-tint {
-  background: rgba(56, 46, 40, 0.94);
-  border-color: rgba(212, 140, 115, 0.26);
-}
-[data-theme="dark"] .bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: #D48C73; }
-[data-theme="dark"] .bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: #7DA3BD; }
-[data-theme="dark"] .bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: #D97A7A; }
+/* 三槽大数字语义色（随日/夜间变量自动联动） */
+.bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: var(--kpi-headline); }
+.bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: var(--kpi-grounds); }
+.bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: var(--kpi-limits); }
