@@ -451,8 +451,6 @@ select.filter-select {
 }
 .modal-header {
   background: var(--surface);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   padding: 14px 22px;
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -488,8 +486,6 @@ select.filter-select {
   top: 0;
   z-index: 20;
   background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 8px 22px;
   display: flex;
@@ -928,11 +924,16 @@ table.matrix-table tr:hover { background: var(--surface-warm-tint); }
 .welcome-step-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--terracotta); }
 
 .lightbox-overlay {
-  position: fixed; inset: 0; background: rgba(20, 18, 16, 0.88); backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: none; justify-content: center; align-items: center; z-index: 3000; overflow: hidden;
+  position: fixed; inset: 0; background: rgba(20, 18, 16, 0.86); backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex; justify-content: center; align-items: center; z-index: 3000; overflow: hidden;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
 }
-.lightbox-overlay.open { display: flex; }
+.lightbox-overlay.open {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
+}
 .lightbox-toolbar {
   position: fixed; top: 18px; right: 22px; display: flex; gap: 10px; align-items: center;
   background: rgba(33, 31, 28, 0.88); color: #F5F2EB; padding: 8px 14px; border-radius: var(--r-md); font-size: 12px; z-index: 3010;
@@ -990,22 +991,42 @@ body { background: var(--mix-body-bg); }
   -webkit-backdrop-filter: blur(6px);
 }
 .modal-panel {
-  background: var(--mix-panel-bg);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  position: relative;
+  isolation: isolate;
+  background: transparent;
   border: 1px solid var(--mix-panel-border);
   border-radius: 22px;
   box-shadow: var(--mix-panel-shadow);
   opacity: 0;
-  transform: translateY(16px) scale(0.96);
+  transform: translateY(18px) scale(0.955);
   transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
+    transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.18s ease;
+}
+.modal-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--mix-panel-bg);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  pointer-events: none;
+}
+.modal-panel > .modal-header,
+.modal-panel > .step-nav,
+.modal-panel > .modal-body,
+.modal-panel > .modal-footer {
+  position: relative;
+  z-index: 1;
 }
 .modal-backdrop.open .modal-panel {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: none;
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.32, 0.64, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .modal-header { background: var(--mix-modal-header-bg); }
 .step-nav { background: var(--mix-stepnav-bg); }
@@ -1039,6 +1060,166 @@ body { background: var(--mix-body-bg); }
 .bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: var(--kpi-headline); }
 .bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: var(--kpi-grounds); }
 .bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: var(--kpi-limits); }
+
+
+/* 综述模式分段切换选项卡（带明确选中高亮） */
+.synth-mode-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.synth-tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+}
+.synth-tab:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.45);
+}
+[data-theme="dark"] .synth-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.synth-tab.active {
+  background: var(--terracotta);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(200, 122, 96, 0.28);
+}
+.synth-tab:active { transform: scale(0.97); }
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* 内容切换与卡片入场微动效 */
+.panel-fade-in {
+  animation: panelFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes panelFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.attention-pulse {
+  animation: barAttention 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes barAttention {
+  0% { box-shadow: 0 0 0 0 rgba(200, 122, 96, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(200, 122, 96, 0.18); border-color: var(--terracotta); }
+  100% { box-shadow: var(--shadow-sm); }
+}
+
+.paper-card:hover {
+  transform: translateY(-3px);
+  transition: transform 0.24s cubic-bezier(0.34, 1.32, 0.64, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+.toast {
+  transition: transform 0.32s cubic-bezier(0.34, 1.36, 0.64, 1), opacity 0.24s ease;
+}
+
+
+/* ==========================================================================
+   macOS 原生级微动效：分段滑块药丸 + 卡片错峰入场 + 弹簧阻尼按压
+   ========================================================================== */
+.view-tabs,
+.mode-switch,
+.synth-mode-tabs {
+  position: relative;
+}
+.view-tabs > .view-tab,
+.mode-switch > .mode-btn,
+.synth-mode-tabs > .synth-tab {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.seg-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-solid);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.26, 0.64, 1),
+    width 0.34s cubic-bezier(0.34, 1.26, 0.64, 1),
+    height 0.25s ease;
+}
+.synth-mode-tabs > .seg-glider {
+  background: var(--terracotta);
+  box-shadow: 0 3px 10px rgba(200, 122, 96, 0.30);
+}
+.synth-mode-tabs > .synth-tab.active {
+  color: #FFFFFF;
+}
+
+.paper-card {
+  animation: cardStaggerIn 0.36s cubic-bezier(0.22, 1.15, 0.36, 1) backwards;
+}
+@keyframes cardStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.btn {
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.16s ease;
+}
+.btn:active {
+  transform: scale(0.955);
+}
+
+
+/* ==========================================================================
+   Genie 动画 60fps 性能优化：飞行期间暂停实时高斯模糊、开启瞬时 GPU 合成缓存，落地后立刻恢复原样
+   ========================================================================== */
+.modal-panel.genie-animating {
+  will-change: transform, clip-path, opacity;
+  contain: layout style;
+}
+.modal-panel.genie-animating::before {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(250, 249, 245, 0.80);
+}
+[data-theme="dark"] .modal-panel.genie-animating::before {
+  background: rgba(34, 31, 28, 0.78);
+}
+/* 关闭过程中保持容器可见直至 Genie 动画完全吸入卡片，并先淡出内部深色文字防止浅底留残影 */
+.modal-backdrop.genie-closing {
+  opacity: 0 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  transition: opacity 0.40s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.modal-panel.genie-closing-content > .modal-header,
+.modal-panel.genie-closing-content > .step-nav,
+.modal-panel.genie-closing-content > .modal-body,
+.modal-panel.genie-closing-content > .modal-footer {
+  opacity: 0 !important;
+  transition: opacity 0.17s ease-out !important;
+}
 
 </style>
 </head>
@@ -1099,10 +1280,10 @@ body { background: var(--mix-body-bg); }
   </div>
 
   <div class="synthesis-bar glass-panel">
-    <span id="selectedCountText">💡 勾选文献后，可一键生成 Word 综述素材或防幻觉 AI 写作 Prompt。</span>
+    <span id="selectedCountText">💡 请先勾选文献（或点右侧「全选当前」），再生成 Word 综述或 AI 写作 Prompt。</span>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-outline btn-sm" onclick="selectAllVisible()">全选当前</button>
-      <button type="button" class="btn btn-outline btn-sm" onclick="clearSelection()">清空</button>
+      <button type="button" class="btn btn-outline btn-sm" id="clearSelBtn" onclick="clearSelection()">清空</button>
       <button type="button" class="btn btn-primary btn-sm" onclick="openSynthesisModal()">✍️ 综述导出 & AI 写作</button>
     </div>
   </div>
@@ -1352,14 +1533,17 @@ body { background: var(--mix-body-bg); }
 <div class="modal-backdrop" id="synthesisModal">
   <div class="modal-panel">
     <div class="modal-header">
-      <h2>✍️ Word 论文综述素材 & AI 辅助写作生成器</h2>
+      <div>
+        <h2>✍️ Word 论文综述素材 & AI 辅助写作生成器</h2>
+        <div class="modal-header-sub" id="synthesisCountBadge">已基于所选文献生成</div>
+      </div>
       <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('synthesisModal')">✕ 关闭</button>
     </div>
     <div class="modal-body">
-      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="generateSynthesis('review')">模式A：研究现状与 Gap 综述骨架</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('method')">模式B：方法架构与复现边界对照</button>
-        <button type="button" class="btn btn-terracotta-soft btn-sm" onclick="generateSynthesis('ai_prompt')">✦ 模式C：生成防幻觉 AI 润色 Prompt</button>
+      <div class="synth-mode-tabs" id="synthModeTabs">
+        <button type="button" class="synth-tab active" data-synth-mode="review" onclick="generateSynthesis('review')">模式A：研究现状与 Gap 综述骨架</button>
+        <button type="button" class="synth-tab" data-synth-mode="method" onclick="generateSynthesis('method')">模式B：方法架构与复现边界对照</button>
+        <button type="button" class="synth-tab" data-synth-mode="ai_prompt" onclick="generateSynthesis('ai_prompt')">✦ 模式C：生成防幻觉 AI 润色 Prompt</button>
       </div>
       <textarea id="synthesisOutput" class="output-box" readonly></textarea>
     </div>
@@ -2026,6 +2210,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (changed) await dbSaveAllPapers(papers);
   }
   renderAll();
+  requestAnimationFrame(() => {
+    updateSegmentedGlider('.view-tabs');
+  });
 });
 
 document.addEventListener('keydown', (e) => {
@@ -2071,13 +2258,60 @@ function toggleCompactMode() {
   document.querySelectorAll('#mainContent .card-grid').forEach((g) => g.classList.toggle('compact-mode', isCompact));
 }
 
+function resetAllFilters() {
+  const s = document.getElementById('searchInput');
+  const c = document.getElementById('categoryFilter');
+  const st = document.getElementById('statusFilter');
+  const g = document.getElementById('groupByFilter');
+  if (s) s.value = '';
+  if (c) c.value = 'ALL';
+  if (st) st.value = 'ALL';
+  if (g) g.value = 'NONE';
+  activeTag = '';
+  currentPage = 1;
+  renderAll();
+  showToast('🔄 已重置全部检索与筛选条件');
+}
+
+function replayPanelAnim(el) {
+  if (!el) return;
+  el.classList.remove('panel-fade-in');
+  void el.offsetWidth;
+  el.classList.add('panel-fade-in');
+}
+
+function updateSegmentedGlider(selector) {
+  const container = typeof selector === 'string' ? document.querySelector(selector) : selector;
+  if (!container) return;
+  const activeBtn = container.querySelector('.active');
+  if (!activeBtn) return;
+  let glider = container.querySelector(':scope > .seg-glider');
+  if (!glider) {
+    glider = document.createElement('span');
+    glider.className = 'seg-glider';
+    container.insertBefore(glider, container.firstChild);
+    glider.style.transition = 'none';
+    glider.style.width = activeBtn.offsetWidth + 'px';
+    glider.style.height = activeBtn.offsetHeight + 'px';
+    glider.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+    void glider.offsetWidth;
+    glider.style.transition = '';
+    return;
+  }
+  glider.style.width = activeBtn.offsetWidth + 'px';
+  glider.style.height = activeBtn.offsetHeight + 'px';
+  glider.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+}
+
 function switchView(v) {
   currentView = v;
   ['card', 'matrix', 'evidence'].forEach((name) => {
     const tab = document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1));
     if (tab) tab.classList.toggle('active', name === v);
   });
+  updateSegmentedGlider('.view-tabs');
   renderMainContent();
+  replayPanelAnim(document.getElementById('mainContent'));
 }
 
 function debouncedRender() {
@@ -2188,7 +2422,11 @@ function renderMainContent() {
 
   const filtered = getFilteredPapers();
   if (filtered.length === 0) {
-    container.innerHTML = `<div class="glass-panel" style="text-align:center; padding:42px;">未检索到匹配的文献，请尝试调整搜索词或筛选标签。</div>`;
+    container.innerHTML = `
+      <div class="glass-panel" style="text-align:center; padding:42px 24px;">
+        <div style="font-size:15px; font-weight:600; margin-bottom:10px;">未检索到匹配的文献，请尝试调整搜索词或筛选标签。</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="resetAllFilters()">🔄 重置全部筛选</button>
+      </div>`;
     return;
   }
 
@@ -2222,7 +2460,7 @@ function renderCardView(container, filtered) {
   Object.entries(groups).forEach(([gName, list]) => {
     const collapsed = collapsedGroups.has(gName);
     html += `<div class="group-header" onclick="toggleGroupCollapse('${escapeHtml(gName)}')"><h3>${collapsed ? '▶' : '▼'} ${escapeHtml(gName)}</h3><span class="group-count">${list.length} 篇</span></div>`;
-    if (!collapsed) html += `<div class="card-grid ${isCompact ? 'compact-mode' : ''}">${list.map((p) => buildPaperCardHTML(p, q)).join('')}</div>`;
+    if (!collapsed) html += `<div class="card-grid ${isCompact ? 'compact-mode' : ''}">${list.map((p, idx) => buildPaperCardHTML(p, q, idx)).join('')}</div>`;
   });
   container.innerHTML = html;
 }
@@ -2230,7 +2468,7 @@ function renderCardView(container, filtered) {
 function loadMoreCards() { currentPage += 1; renderMainContent(); }
 function toggleGroupCollapse(g) { collapsedGroups.has(g) ? collapsedGroups.delete(g) : collapsedGroups.add(g); renderMainContent(); }
 
-function buildPaperCardHTML(p, q) {
+function buildPaperCardHTML(p, q, idx = 0) {
   const isSelected = selectedIds.has(p.id);
   const evList = p.evidences || [];
   const evCount = evList.length;
@@ -2240,7 +2478,7 @@ function buildPaperCardHTML(p, q) {
   const tagsArr = (p.tags || '').split(/\s+/).filter(Boolean);
 
   return `
-    <div class="paper-card ${p.status === 'DONE' ? 'is-done' : ''} ${isSelected ? 'selected' : ''}">
+    <div class="paper-card ${p.status === 'DONE' ? 'is-done' : ''} ${isSelected ? 'selected' : ''}" data-paper-id="${escapeHtml(p.id)}" style="animation-delay:${Math.min(idx * 42, 260)}ms;">
       <div>
         <div class="card-top">
           <div class="badges">
@@ -2338,7 +2576,14 @@ function selectAllVisible() {
 function clearSelection() { selectedIds.clear(); renderAll(); showToast('已清空勾选'); }
 function updateSelectionBar() {
   const el = document.getElementById('selectedCountText');
-  if (el) el.textContent = selectedIds.size === 0 ? '💡 勾选文献后，可一键生成 Word 综述素材或防幻觉 AI 写作 Prompt。' : `✅ 已勾选 ${selectedIds.size} 篇文献，点击右侧生成综述素材。`;
+  const clearBtn = document.getElementById('clearSelBtn');
+  if (clearBtn) clearBtn.disabled = selectedIds.size === 0;
+  if (!el) return;
+  if (selectedIds.size === 0) {
+    el.textContent = '💡 请先勾选文献（或点右侧「全选当前」），再生成 Word 综述或 AI 写作 Prompt。';
+  } else {
+    el.textContent = `✅ 已勾选 ${selectedIds.size} 篇文献，点击右侧「综述导出 & AI 写作」即可生成。`;
+  }
 }
 
 function autoResizeTextarea(el) {
@@ -2365,14 +2610,35 @@ function autoResizeAllTextareas(root = document) {
 }
 
 window.addEventListener('resize', () => {
+  updateSegmentedGlider('.view-tabs');
   if (document.getElementById('editorModal')?.classList.contains('open')) {
     autoResizeAllTextareas();
+    updateSegmentedGlider('.mode-switch');
+  }
+  if (document.getElementById('synthesisModal')?.classList.contains('open')) {
+    updateSegmentedGlider('.synth-mode-tabs');
   }
 });
 
 /* P0-2 修复：使用 getBoundingClientRect() 计算相对容器的精确偏移 */
 function initScrollSpy() {
   const scrollBox = document.getElementById('modalBodyScroll');
+  const navBar = document.getElementById('stepNavBar');
+  if (navBar && scrollBox) {
+    navBar.querySelectorAll('a[data-step]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const stepId = a.getAttribute('data-step');
+        const target = document.getElementById(stepId);
+        if (!target) return;
+        navBar.querySelectorAll('a').forEach((lnk) => lnk.classList.toggle('active-step', lnk === a));
+        const top = target.getBoundingClientRect().top - scrollBox.getBoundingClientRect().top + scrollBox.scrollTop - 16;
+        scrollBox.scrollTo({ top, behavior: 'smooth' });
+        target.classList.add('highlight-flash');
+        setTimeout(() => target.classList.remove('highlight-flash'), 1100);
+      });
+    });
+  }
   if (!scrollBox) return;
   scrollBox.addEventListener('scroll', () => {
     const links = document.querySelectorAll('#stepNavBar a');
@@ -2458,13 +2724,169 @@ function openEditor(id, initialMode = 'quick') {
 
   renderEvidenceEditorList();
   renderImagePreview();
+  const evtTarget = typeof window.event !== 'undefined' && window.event && window.event.target ? window.event.target : null;
+  const originEl = (evtTarget && evtTarget.closest && (evtTarget.closest('.paper-card') || evtTarget.closest('.btn'))) ||
+    (id ? document.querySelector(`.paper-card[data-paper-id="${CSS.escape(id)}"]`) : null);
+  modal._originEl = originEl || null;
+
   modal.classList.add('open');
   setAuditMode(paper ? initialMode : 'full');
   const bodyScroll = document.getElementById('modalBodyScroll');
   if (bodyScroll) bodyScroll.scrollTop = 0;
+
+  runGenieEffect(modal, originEl, 'open');
+  requestAnimationFrame(() => updateSegmentedGlider('.mode-switch'));
 }
 
-function closeModal(modalId) { document.getElementById(modalId)?.classList.remove('open'); }
+function buildGeniePolygon(p, aimX, neckAtBottom) {
+  // 9 级采样（18 顶点）强化左右偏置卡片的 S 型甩尾收腰曲线
+  const steps = 8;
+  const leftPts = [];
+  const rightPts = [];
+  const smooth = (x) => x * x * (3 - 2 * x);
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+  for (let i = 0; i <= steps; i++) {
+    const v = i / steps;
+    const distFromHead = neckAtBottom ? v : (1 - v);
+    // 增大上下相位差（0.76），让靠近目标端先急剧收窄并侧向甩尾，远端保持宽幅
+    const rawPinch = clamp01(p * 1.85 - (1 - distFromHead) * 0.76);
+    const pinch = smooth(rawPinch);
+    const swing = smooth(clamp01(p * 1.95 - (1 - distFromHead) * 0.68));
+    const halfWidth = 50 * (1 - pinch * 0.94);
+    const center = 50 + (aimX - 50) * swing;
+    const lx = Math.max(0, Math.min(100, center - halfWidth)).toFixed(1);
+    const rx = Math.max(0, Math.min(100, center + halfWidth)).toFixed(1);
+    const yPct = (v * 100).toFixed(1);
+    leftPts.push(`${lx}% ${yPct}%`);
+    rightPts.unshift(`${rx}% ${yPct}%`);
+  }
+  return `polygon(${leftPts.concat(rightPts).join(',')})`;
+}
+
+function runGenieEffect(modal, originEl, direction) {
+  const panel = modal?.querySelector('.modal-panel');
+  if (!panel) return;
+  if (panel._genieRaf) cancelAnimationFrame(panel._genieRaf);
+
+  const cleanup = () => {
+    panel._genieRaf = null;
+    panel.classList.remove('genie-animating', 'genie-closing-content');
+    modal.classList.remove('genie-closing');
+    if (direction === 'close') modal.classList.remove('open');
+    panel.style.transition = '';
+    panel.style.transform = '';
+    panel.style.clipPath = '';
+    panel.style.webkitClipPath = '';
+    panel.style.opacity = '';
+  };
+
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || !originEl || !document.body.contains(originEl) || !originEl.getBoundingClientRect) {
+    cleanup();
+    return;
+  }
+
+  panel.style.transition = 'none';
+  panel.style.transform = 'none';
+  panel.style.clipPath = '';
+  panel.style.webkitClipPath = '';
+  const dst = panel.getBoundingClientRect();
+  const src = originEl.getBoundingClientRect();
+
+  if (dst.width <= 0 || src.width <= 0) {
+    cleanup();
+    return;
+  }
+
+  const dx = (src.left + src.width / 2) - (dst.left + dst.width / 2);
+  const dy = (src.top + src.height / 2) - (dst.top + dst.height / 2);
+  const sx = Math.max(0.14, Math.min(0.85, src.width / dst.width));
+  const sy = Math.max(0.08, Math.min(0.85, src.height / dst.height));
+  const aimX = Math.max(2, Math.min(98, ((src.left + src.width / 2 - dst.left) / dst.width) * 100));
+  const neckAtBottom = dy >= -20;
+
+  // 仅暂停面板自身 ::before 模糊，保留外层遮罩 blur(6px) 同步渐显，绝不慢半拍
+  panel.classList.add('genie-animating');
+
+  const duration = direction === 'open' ? 400 : 410;
+  let start = null;
+
+  if (direction === 'close') {
+    panel.classList.add('genie-closing-content');
+    modal.classList.add('genie-closing');
+  } else {
+    panel.classList.remove('genie-closing-content');
+    modal.classList.remove('genie-closing');
+    const initPoly = buildGeniePolygon(1, aimX, neckAtBottom);
+    panel.style.transform = `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    panel.style.clipPath = initPoly;
+    panel.style.webkitClipPath = initPoly;
+    panel.style.opacity = '0.35';
+  }
+
+  const easeOutBackSoft = (t) => {
+    const c1 = 1.05;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  function tick(now) {
+    if (start === null) start = now;
+    const t = Math.min(1, (now - start) / duration);
+    let p;
+    let scaleBoost = 1;
+
+    if (direction === 'open') {
+      const e = easeOutBackSoft(t);
+      p = Math.max(0, 1 - e);
+      scaleBoost = e > 1 ? 1 + (e - 1) * 0.15 : 1;
+    } else {
+      p = easeInOutCubic(t);
+    }
+
+    const moveP = Math.pow(p, 1.65);
+    const curX = dx * moveP;
+    const curY = dy * moveP;
+    const curSx = (1 + (sx - 1) * moveP) * scaleBoost;
+    const curSy = (1 + (sy - 1) * moveP) * scaleBoost;
+    // 关闭前 72% 保持完全不透明，确保“先收腰再吸入”全程清晰可见
+    const curOpacity = direction === 'open'
+      ? Math.min(1, 0.35 + t * 1.1)
+      : (t < 0.78 ? 1 : Math.max(0, 1 - (t - 0.78) / 0.22));
+
+    panel.style.transform = `translate3d(${curX.toFixed(1)}px,${curY.toFixed(1)}px,0) scale(${curSx.toFixed(4)},${curSy.toFixed(4)})`;
+    panel.style.opacity = curOpacity.toFixed(3);
+
+    if (p > 0.005) {
+      const poly = buildGeniePolygon(p, aimX, neckAtBottom);
+      panel.style.clipPath = poly;
+      panel.style.webkitClipPath = poly;
+    } else {
+      panel.style.clipPath = '';
+      panel.style.webkitClipPath = '';
+    }
+
+    if (t < 1) {
+      panel._genieRaf = requestAnimationFrame(tick);
+    } else {
+      cleanup();
+    }
+  }
+
+  panel._genieRaf = requestAnimationFrame(tick);
+}
+
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  if (modalId === 'editorModal' || modal._originEl) {
+    runGenieEffect(modal, modal._originEl, 'close');
+    return;
+  }
+  modal.classList.remove('open');
+}
 
 function setAuditMode(mode) {
   const fullContainer = document.getElementById('fullEditorContainer');
@@ -2480,6 +2902,8 @@ function setAuditMode(mode) {
     btnQuick.classList.add('active');
     btnFull.classList.remove('active');
     renderQuickCardView();
+    replayPanelAnim(quickContainer);
+    requestAnimationFrame(() => updateSegmentedGlider('.mode-switch'));
   } else {
     quickContainer.classList.add('hidden');
     fullContainer.classList.remove('hidden');
@@ -2487,6 +2911,8 @@ function setAuditMode(mode) {
     btnFull.classList.add('active');
     btnQuick.classList.remove('active');
     autoResizeAllTextareas();
+    replayPanelAnim(fullContainer);
+    requestAnimationFrame(() => updateSegmentedGlider('.mode-switch'));
   }
 }
 
@@ -2975,7 +3401,12 @@ ${topEv}
 function openBatchImportModal() {
   const input = document.getElementById('batchJsonInput');
   if (input) input.value = '';
-  document.getElementById('batchImportModal').classList.add('open');
+  const bm = document.getElementById('batchImportModal');
+  const evtT = typeof window.event !== 'undefined' && window.event && window.event.target ? window.event.target : null;
+  bm._originEl = evtT && evtT.closest ? evtT.closest('.btn') : null;
+  bm.classList.add('open');
+  runGenieEffect(bm, bm._originEl, 'open');
+  setTimeout(() => input?.focus(), 180);
 }
 function copyAIPrompt() {
   copyToClipboard(typeof AI_PARSE_PROMPT_TEMPLATE !== 'undefined' ? AI_PARSE_PROMPT_TEMPLATE : '', '📋 跨学科 AI 精读提示词已复制');
@@ -3045,16 +3476,42 @@ function formatAuthorsGBT(rawAuthors) {
   return `${names.slice(0, 3).join(', ')}, ${isEnglish ? 'et al' : '等'}`;
 }
 
-function getTargetPapersForSynthesis() { return selectedIds.size > 0 ? papers.filter((p) => selectedIds.has(p.id)) : getFilteredPapers(); }
+function getTargetPapersForSynthesis() {
+  return papers.filter((p) => selectedIds.has(p.id));
+}
 function openSynthesisModal() {
-  if (!getTargetPapersForSynthesis().length) { showToast('⚠️ 无可用文献'); return; }
-  document.getElementById('synthesisModal').classList.add('open');
+  const list = getTargetPapersForSynthesis();
+  if (!list.length) {
+    showToast('⚠️ 请先勾选至少 1 篇文献，或点击「全选当前」');
+    const bar = document.querySelector('.synthesis-bar');
+    if (bar) {
+      bar.classList.remove('attention-pulse');
+      void bar.offsetWidth;
+      bar.classList.add('attention-pulse');
+    }
+    return;
+  }
+  const badge = document.getElementById('synthesisCountBadge');
+  if (badge) badge.textContent = `已基于所选 ${list.length} 篇文献生成（可在下方切换三种输出模式）`;
+  const sm = document.getElementById('synthesisModal');
+  const evtT = typeof window.event !== 'undefined' && window.event && window.event.target ? window.event.target : null;
+  sm._originEl = evtT && evtT.closest ? evtT.closest('.btn') : null;
+  sm.classList.add('open');
   generateSynthesis('review');
+  runGenieEffect(sm, sm._originEl, 'open');
 }
 function generateSynthesis(mode) {
   const list = getTargetPapersForSynthesis();
   const out = document.getElementById('synthesisOutput');
+  document.querySelectorAll('#synthModeTabs .synth-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.synthMode === mode);
+  });
+  requestAnimationFrame(() => updateSegmentedGlider('#synthModeTabs'));
   if (!out) return;
+  if (!list.length) {
+    out.value = '⚠️ 当前未勾选任何文献，请先关闭弹窗勾选文献后再生成。';
+    return;
+  }
   let text = '';
   if (mode === 'review') {
     text += `【研究现状、核心结论与 Research Gap 综述骨架】（共 ${list.length} 篇｜提示：建议复制后使用「模式C」让 AI 润色为连贯学术段落）
@@ -3107,6 +3564,7 @@ function generateSynthesis(mode) {
     });
   }
   out.value = text;
+  replayPanelAnim(out);
 }
 function copySynthesis() { const v = document.getElementById('synthesisOutput')?.value; if (v) copyToClipboard(v, '📋 综述素材已复制'); }
 function downloadWordDoc() {

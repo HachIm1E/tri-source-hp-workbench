@@ -63,10 +63,10 @@
   </div>
 
   <div class="synthesis-bar glass-panel">
-    <span id="selectedCountText">💡 勾选文献后，可一键生成 Word 综述素材或防幻觉 AI 写作 Prompt。</span>
+    <span id="selectedCountText">💡 请先勾选文献（或点右侧「全选当前」），再生成 Word 综述或 AI 写作 Prompt。</span>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn btn-outline btn-sm" onclick="selectAllVisible()">全选当前</button>
-      <button type="button" class="btn btn-outline btn-sm" onclick="clearSelection()">清空</button>
+      <button type="button" class="btn btn-outline btn-sm" id="clearSelBtn" onclick="clearSelection()">清空</button>
       <button type="button" class="btn btn-primary btn-sm" onclick="openSynthesisModal()">✍️ 综述导出 & AI 写作</button>
     </div>
   </div>
@@ -316,14 +316,17 @@
 <div class="modal-backdrop" id="synthesisModal">
   <div class="modal-panel">
     <div class="modal-header">
-      <h2>✍️ Word 论文综述素材 & AI 辅助写作生成器</h2>
+      <div>
+        <h2>✍️ Word 论文综述素材 & AI 辅助写作生成器</h2>
+        <div class="modal-header-sub" id="synthesisCountBadge">已基于所选文献生成</div>
+      </div>
       <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('synthesisModal')">✕ 关闭</button>
     </div>
     <div class="modal-body">
-      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="generateSynthesis('review')">模式A：研究现状与 Gap 综述骨架</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="generateSynthesis('method')">模式B：方法架构与复现边界对照</button>
-        <button type="button" class="btn btn-terracotta-soft btn-sm" onclick="generateSynthesis('ai_prompt')">✦ 模式C：生成防幻觉 AI 润色 Prompt</button>
+      <div class="synth-mode-tabs" id="synthModeTabs">
+        <button type="button" class="synth-tab active" data-synth-mode="review" onclick="generateSynthesis('review')">模式A：研究现状与 Gap 综述骨架</button>
+        <button type="button" class="synth-tab" data-synth-mode="method" onclick="generateSynthesis('method')">模式B：方法架构与复现边界对照</button>
+        <button type="button" class="synth-tab" data-synth-mode="ai_prompt" onclick="generateSynthesis('ai_prompt')">✦ 模式C：生成防幻觉 AI 润色 Prompt</button>
       </div>
       <textarea id="synthesisOutput" class="output-box" readonly></textarea>
     </div>

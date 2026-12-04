@@ -444,8 +444,6 @@ select.filter-select {
 }
 .modal-header {
   background: var(--surface);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   padding: 14px 22px;
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -481,8 +479,6 @@ select.filter-select {
   top: 0;
   z-index: 20;
   background: var(--surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 8px 22px;
   display: flex;
@@ -921,11 +917,16 @@ table.matrix-table tr:hover { background: var(--surface-warm-tint); }
 .welcome-step-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--terracotta); }
 
 .lightbox-overlay {
-  position: fixed; inset: 0; background: rgba(20, 18, 16, 0.88); backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: none; justify-content: center; align-items: center; z-index: 3000; overflow: hidden;
+  position: fixed; inset: 0; background: rgba(20, 18, 16, 0.86); backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex; justify-content: center; align-items: center; z-index: 3000; overflow: hidden;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
 }
-.lightbox-overlay.open { display: flex; }
+.lightbox-overlay.open {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity 0.24s ease, visibility 0s linear 0s;
+}
 .lightbox-toolbar {
   position: fixed; top: 18px; right: 22px; display: flex; gap: 10px; align-items: center;
   background: rgba(33, 31, 28, 0.88); color: #F5F2EB; padding: 8px 14px; border-radius: var(--r-md); font-size: 12px; z-index: 3010;
@@ -983,22 +984,42 @@ body { background: var(--mix-body-bg); }
   -webkit-backdrop-filter: blur(6px);
 }
 .modal-panel {
-  background: var(--mix-panel-bg);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  position: relative;
+  isolation: isolate;
+  background: transparent;
   border: 1px solid var(--mix-panel-border);
   border-radius: 22px;
   box-shadow: var(--mix-panel-shadow);
   opacity: 0;
-  transform: translateY(16px) scale(0.96);
+  transform: translateY(18px) scale(0.955);
   transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
+    transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.18s ease;
+}
+.modal-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--mix-panel-bg);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  pointer-events: none;
+}
+.modal-panel > .modal-header,
+.modal-panel > .step-nav,
+.modal-panel > .modal-body,
+.modal-panel > .modal-footer {
+  position: relative;
+  z-index: 1;
 }
 .modal-backdrop.open .modal-panel {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: none;
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.32, 0.64, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .modal-header { background: var(--mix-modal-header-bg); }
 .step-nav { background: var(--mix-stepnav-bg); }
@@ -1032,3 +1053,163 @@ body { background: var(--mix-body-bg); }
 .bento-top-row .bento-kpi-card:nth-child(1) .bento-kpi-num { color: var(--kpi-headline); }
 .bento-top-row .bento-kpi-card:nth-child(2) .bento-kpi-num { color: var(--kpi-grounds); }
 .bento-top-row .bento-kpi-card:nth-child(3) .bento-kpi-num { color: var(--kpi-limits); }
+
+
+/* 综述模式分段切换选项卡（带明确选中高亮） */
+.synth-mode-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.synth-tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+}
+.synth-tab:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.45);
+}
+[data-theme="dark"] .synth-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.synth-tab.active {
+  background: var(--terracotta);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(200, 122, 96, 0.28);
+}
+.synth-tab:active { transform: scale(0.97); }
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* 内容切换与卡片入场微动效 */
+.panel-fade-in {
+  animation: panelFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes panelFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.attention-pulse {
+  animation: barAttention 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes barAttention {
+  0% { box-shadow: 0 0 0 0 rgba(200, 122, 96, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(200, 122, 96, 0.18); border-color: var(--terracotta); }
+  100% { box-shadow: var(--shadow-sm); }
+}
+
+.paper-card:hover {
+  transform: translateY(-3px);
+  transition: transform 0.24s cubic-bezier(0.34, 1.32, 0.64, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+.toast {
+  transition: transform 0.32s cubic-bezier(0.34, 1.36, 0.64, 1), opacity 0.24s ease;
+}
+
+
+/* ==========================================================================
+   macOS 原生级微动效：分段滑块药丸 + 卡片错峰入场 + 弹簧阻尼按压
+   ========================================================================== */
+.view-tabs,
+.mode-switch,
+.synth-mode-tabs {
+  position: relative;
+}
+.view-tabs > .view-tab,
+.mode-switch > .mode-btn,
+.synth-mode-tabs > .synth-tab {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.seg-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-solid);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.26, 0.64, 1),
+    width 0.34s cubic-bezier(0.34, 1.26, 0.64, 1),
+    height 0.25s ease;
+}
+.synth-mode-tabs > .seg-glider {
+  background: var(--terracotta);
+  box-shadow: 0 3px 10px rgba(200, 122, 96, 0.30);
+}
+.synth-mode-tabs > .synth-tab.active {
+  color: #FFFFFF;
+}
+
+.paper-card {
+  animation: cardStaggerIn 0.36s cubic-bezier(0.22, 1.15, 0.36, 1) backwards;
+}
+@keyframes cardStaggerIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.btn {
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.16s ease;
+}
+.btn:active {
+  transform: scale(0.955);
+}
+
+
+/* ==========================================================================
+   Genie 动画 60fps 性能优化：飞行期间暂停实时高斯模糊、开启瞬时 GPU 合成缓存，落地后立刻恢复原样
+   ========================================================================== */
+.modal-panel.genie-animating {
+  will-change: transform, clip-path, opacity;
+  contain: layout style;
+}
+.modal-panel.genie-animating::before {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(250, 249, 245, 0.80);
+}
+[data-theme="dark"] .modal-panel.genie-animating::before {
+  background: rgba(34, 31, 28, 0.78);
+}
+/* 关闭过程中保持容器可见直至 Genie 动画完全吸入卡片，并先淡出内部深色文字防止浅底留残影 */
+.modal-backdrop.genie-closing {
+  opacity: 0 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  transition: opacity 0.40s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.modal-panel.genie-closing-content > .modal-header,
+.modal-panel.genie-closing-content > .step-nav,
+.modal-panel.genie-closing-content > .modal-body,
+.modal-panel.genie-closing-content > .modal-footer {
+  opacity: 0 !important;
+  transition: opacity 0.17s ease-out !important;
+}
