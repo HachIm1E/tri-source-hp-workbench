@@ -35,7 +35,7 @@
   --mix-body-bg: #F0EEE6;
   --mix-header-bg: rgba(240, 238, 230, 0.85);
   --mix-backdrop-bg: rgba(240, 238, 230, 0.32);
-  --mix-panel-bg: rgba(250, 249, 245, 0.68);
+  --mix-panel-bg: rgba(250, 249, 245, 0.78);
   --mix-panel-border: rgba(255, 255, 255, 0.72);
   --mix-panel-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.85), 0 24px 60px -12px rgba(20, 20, 19, 0.14);
   --mix-modal-header-bg: rgba(240, 238, 230, 0.75);
@@ -74,7 +74,7 @@
   --mix-body-bg: #161513;
   --mix-header-bg: rgba(22, 21, 19, 0.85);
   --mix-backdrop-bg: rgba(20, 18, 16, 0.34);
-  --mix-panel-bg: rgba(34, 31, 28, 0.64);
+  --mix-panel-bg: rgba(34, 31, 28, 0.76);
   --mix-panel-border: rgba(255, 255, 255, 0.14);
   --mix-panel-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 24px 60px -12px rgba(0, 0, 0, 0.52);
   --mix-modal-header-bg: rgba(28, 26, 23, 0.78);
@@ -98,7 +98,7 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 :focus-visible {
@@ -418,9 +418,9 @@ select.filter-select {
   -webkit-backdrop-filter: blur(6px);
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
   padding: 18px 14px;
-  overflow-y: auto;
+  overflow: hidden;
   z-index: 1000;
   opacity: 0;
   visibility: hidden;
@@ -506,9 +506,8 @@ select.filter-select {
 .modal-body {
   position: relative;
   padding: 20px 22px;
-  max-height: 82vh;
+  max-height: calc(90vh - 155px);
   overflow-y: auto;
-  scroll-behavior: smooth;
 }
 .modal-footer {
   padding: 12px 22px;
@@ -991,10 +990,6 @@ body { background: var(--mix-body-bg); }
   border-radius: 22px;
   box-shadow: var(--mix-panel-shadow);
   opacity: 0;
-  transform: translateY(18px) scale(0.955);
-  transition:
-    transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.18s ease;
 }
 .modal-panel::before {
   content: "";
@@ -1003,8 +998,6 @@ body { background: var(--mix-body-bg); }
   z-index: 0;
   border-radius: inherit;
   background: var(--mix-panel-bg);
-  backdrop-filter: blur(18px) saturate(155%);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
   pointer-events: none;
 }
 .modal-panel > .modal-header,
@@ -1017,9 +1010,6 @@ body { background: var(--mix-body-bg); }
 .modal-backdrop.open .modal-panel {
   opacity: 1;
   transform: none;
-  transition:
-    transform 0.38s cubic-bezier(0.34, 1.32, 0.64, 1),
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .modal-header { background: var(--mix-modal-header-bg); }
 .step-nav { background: var(--mix-stepnav-bg); }
@@ -1102,8 +1092,8 @@ body { background: var(--mix-body-bg); }
   animation: panelFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes panelFadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0.72; }
+  to { opacity: 1; }
 }
 
 .attention-pulse {
@@ -1185,31 +1175,147 @@ body { background: var(--mix-body-bg); }
 
 
 /* ==========================================================================
-   Genie 动画 60fps 性能优化：飞行期间暂停实时高斯模糊、开启瞬时 GPU 合成缓存，落地后立刻恢复原样
+   GPU 合成线程级流线水滴展开/收起动画（无 clip-path 卡顿、无侧边细线畸变）
    ========================================================================== */
-.modal-panel.genie-animating {
-  will-change: transform, clip-path, opacity;
-  contain: layout style;
-}
-.modal-panel.genie-animating::before {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  background: rgba(250, 249, 245, 0.80);
-}
-[data-theme="dark"] .modal-panel.genie-animating::before {
-  background: rgba(34, 31, 28, 0.78);
-}
-/* 关闭过程中保持容器可见直至 Genie 动画完全吸入卡片，并先淡出内部深色文字防止浅底留残影 */
 .modal-backdrop.genie-closing {
   opacity: 0 !important;
   visibility: visible !important;
   pointer-events: none !important;
-  transition: opacity 0.40s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: opacity 0.36s cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
-.modal-panel.genie-closing-content > .modal-header,
-.modal-panel.genie-closing-content > .step-nav,
-.modal-panel.genie-closing-content > .modal-body,
-.modal-panel.genie-closing-content > .modal-footer {
-  opacity: 0 !important;
-  transition: opacity 0.17s ease-out !important;
+
+
+/* ==========================================================================
+   iOS 胶囊开关造型切换栏 + Liquid Glass 液态玻璃滑动药丸效果
+   ========================================================================== */
+.view-tabs,
+.mode-switch,
+.synth-mode-tabs {
+  border-radius: 999px !important;
+  padding: 4px !important;
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+.view-tabs > .view-tab,
+.mode-switch > .mode-btn,
+.synth-mode-tabs > .synth-tab {
+  border-radius: 999px !important;
+  transition: color 0.22s ease, transform 0.16s ease;
+}
+.seg-glider {
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(28, 25, 23, 0.05),
+    0 3px 10px rgba(28, 25, 23, 0.08) !important;
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.38, 0.64, 1),
+    width 0.36s cubic-bezier(0.34, 1.38, 0.64, 1),
+    height 0.24s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease !important;
+}
+.seg-glider.is-gliding {
+  background: rgba(255, 255, 255, 0.56) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 0 10px rgba(255, 255, 255, 0.55),
+    0 6px 18px rgba(200, 122, 96, 0.18) !important;
+}
+[data-theme="dark"] .seg-glider {
+  background: rgba(68, 62, 55, 0.74) !important;
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 3px 12px rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="dark"] .seg-glider.is-gliding {
+  background: rgba(84, 76, 68, 0.58) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
+    0 6px 18px rgba(212, 140, 115, 0.20) !important;
+}
+.synth-mode-tabs > .seg-glider {
+  background: rgba(200, 122, 96, 0.90) !important;
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 4px 12px rgba(200, 122, 96, 0.30) !important;
+}
+.synth-mode-tabs > .seg-glider.is-gliding {
+  background: rgba(200, 122, 96, 0.74) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 6px 20px rgba(200, 122, 96, 0.36) !important;
+}
+
+
+/* ==========================================================================
+   macOS 风格极简细滚动条 + 日/夜间色彩自适应 + 消除多滚动条叠床架屋
+   ========================================================================== */
+html {
+  color-scheme: light;
+  scrollbar-gutter: stable;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 打开弹窗时用 overflow: clip 锁定底层滚动：不破坏 position: sticky 顶栏，关闭后也不会闪现跳动 */
+html:has(.modal-backdrop.open) {
+  overflow: clip;
+}
+
+/* Firefox & 标准细滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 25, 23, 0.18) transparent;
+}
+[data-theme="dark"] * {
+  scrollbar-color: rgba(245, 242, 235, 0.20) transparent;
+}
+
+/* Chrome / Edge 极简 6px 圆角悬浮滑块（透明轨道、无上下箭头、暗色不再刺眼发白） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(28, 25, 23, 0.18);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(28, 25, 23, 0.34);
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(245, 242, 235, 0.18);
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 242, 235, 0.34);
+}
+
+
+/* 锁定详情弹窗在 Bento 一页卡与九步档案两种模式下的外框高度完全一致，切换零跳动、零闪烁 */
+#editorModal .modal-panel.is-quick-mode .modal-body {
+  height: calc(88vh - 150px);
+  max-height: calc(88vh - 150px);
+}
+#editorModal .modal-panel.is-full-mode .modal-body {
+  height: calc(88vh - 196px);
+  max-height: calc(88vh - 196px);
 }

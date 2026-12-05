@@ -274,9 +274,23 @@ function updateSegmentedGlider(selector) {
     glider.style.transition = '';
     return;
   }
+  const prevX = glider.dataset.x ? parseFloat(glider.dataset.x) : activeBtn.offsetLeft;
+  const moved = Math.abs(prevX - activeBtn.offsetLeft) > 4;
+  glider.dataset.x = activeBtn.offsetLeft;
+
   glider.style.width = activeBtn.offsetWidth + 'px';
   glider.style.height = activeBtn.offsetHeight + 'px';
-  glider.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+  if (moved) {
+    clearTimeout(glider._glideTimer);
+    glider.classList.add('is-gliding');
+    glider.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0) scaleX(1.06) scaleY(1.08)`;
+    glider._glideTimer = setTimeout(() => {
+      glider.classList.remove('is-gliding');
+      glider.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0) scale(1, 1)`;
+    }, 190);
+  } else {
+    glider.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0) scale(1, 1)`;
+  }
 }
 
 function switchView(v) {
@@ -572,8 +586,8 @@ function autoResizeTextarea(el) {
   targets.forEach((ta) => { ta.style.height = maxH + 'px'; });
 }
 
-function autoResizeAllTextareas(root = document) {
-  requestAnimationFrame(() => {
+function autoResizeAllTextareas(root = document, sync = false) {
+  const run = () => {
     const seen = new Set();
     root.querySelectorAll('#editorModal textarea').forEach((ta) => {
       if (seen.has(ta)) return;
@@ -582,7 +596,9 @@ function autoResizeAllTextareas(root = document) {
       targets.forEach((t) => seen.add(t));
       autoResizeTextarea(ta);
     });
-  });
+  };
+  if (sync) run();
+  else requestAnimationFrame(run);
 }
 
 window.addEventListener('resize', () => {
@@ -706,67 +722,37 @@ function openEditor(id, initialMode = 'quick') {
   modal._originEl = originEl || null;
 
   modal.classList.add('open');
-  setAuditMode(paper ? initialMode : 'full');
+  setAuditMode(paper ? initialMode : 'full', true);
   const bodyScroll = document.getElementById('modalBodyScroll');
-  if (bodyScroll) bodyScroll.scrollTop = 0;
+  if (bodyScroll) bodyScroll.scrollTo({ top: 0, behavior: 'instant' });
 
+  updateSegmentedGlider('.mode-switch');
   runGenieEffect(modal, originEl, 'open');
-  requestAnimationFrame(() => updateSegmentedGlider('.mode-switch'));
-}
-
-function buildGeniePolygon(p, aimX, neckAtBottom) {
-  // 9 级采样（18 顶点）强化左右偏置卡片的 S 型甩尾收腰曲线
-  const steps = 8;
-  const leftPts = [];
-  const rightPts = [];
-  const smooth = (x) => x * x * (3 - 2 * x);
-  const clamp01 = (x) => Math.max(0, Math.min(1, x));
-
-  for (let i = 0; i <= steps; i++) {
-    const v = i / steps;
-    const distFromHead = neckAtBottom ? v : (1 - v);
-    // 增大上下相位差（0.76），让靠近目标端先急剧收窄并侧向甩尾，远端保持宽幅
-    const rawPinch = clamp01(p * 1.85 - (1 - distFromHead) * 0.76);
-    const pinch = smooth(rawPinch);
-    const swing = smooth(clamp01(p * 1.95 - (1 - distFromHead) * 0.68));
-    const halfWidth = 50 * (1 - pinch * 0.94);
-    const center = 50 + (aimX - 50) * swing;
-    const lx = Math.max(0, Math.min(100, center - halfWidth)).toFixed(1);
-    const rx = Math.max(0, Math.min(100, center + halfWidth)).toFixed(1);
-    const yPct = (v * 100).toFixed(1);
-    leftPts.push(`${lx}% ${yPct}%`);
-    rightPts.unshift(`${rx}% ${yPct}%`);
-  }
-  return `polygon(${leftPts.concat(rightPts).join(',')})`;
 }
 
 function runGenieEffect(modal, originEl, direction) {
   const panel = modal?.querySelector('.modal-panel');
   if (!panel) return;
-  if (panel._genieRaf) cancelAnimationFrame(panel._genieRaf);
+  if (panel._genieAnim) {
+    try { panel._genieAnim.cancel(); } catch (e) {}
+    panel._genieAnim = null;
+  }
 
   const cleanup = () => {
-    panel._genieRaf = null;
-    panel.classList.remove('genie-animating', 'genie-closing-content');
+    panel._genieAnim = null;
     modal.classList.remove('genie-closing');
     if (direction === 'close') modal.classList.remove('open');
-    panel.style.transition = '';
     panel.style.transform = '';
-    panel.style.clipPath = '';
-    panel.style.webkitClipPath = '';
     panel.style.opacity = '';
   };
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced || !originEl || !document.body.contains(originEl) || !originEl.getBoundingClientRect) {
+  if (reduced || !panel.animate || !originEl || !document.body.contains(originEl) || !originEl.getBoundingClientRect) {
     cleanup();
     return;
   }
 
-  panel.style.transition = 'none';
   panel.style.transform = 'none';
-  panel.style.clipPath = '';
-  panel.style.webkitClipPath = '';
   const dst = panel.getBoundingClientRect();
   const src = originEl.getBoundingClientRect();
 
@@ -777,81 +763,81 @@ function runGenieEffect(modal, originEl, direction) {
 
   const dx = (src.left + src.width / 2) - (dst.left + dst.width / 2);
   const dy = (src.top + src.height / 2) - (dst.top + dst.height / 2);
-  const sx = Math.max(0.14, Math.min(0.85, src.width / dst.width));
-  const sy = Math.max(0.08, Math.min(0.85, src.height / dst.height));
-  const aimX = Math.max(2, Math.min(98, ((src.left + src.width / 2 - dst.left) / dst.width) * 100));
-  const neckAtBottom = dy >= -20;
+  const sx = Math.max(0.18, Math.min(0.88, src.width / dst.width));
+  const sy = Math.max(0.14, Math.min(0.88, src.height / dst.height));
 
-  // 仅暂停面板自身 ::before 模糊，保留外层遮罩 blur(6px) 同步渐显，绝不慢半拍
-  panel.classList.add('genie-animating');
-
-  const duration = direction === 'open' ? 400 : 410;
-  let start = null;
-
-  if (direction === 'close') {
-    panel.classList.add('genie-closing-content');
-    modal.classList.add('genie-closing');
-  } else {
-    panel.classList.remove('genie-closing-content');
+  if (direction === 'open') {
     modal.classList.remove('genie-closing');
-    const initPoly = buildGeniePolygon(1, aimX, neckAtBottom);
-    panel.style.transform = `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-    panel.style.clipPath = initPoly;
-    panel.style.webkitClipPath = initPoly;
-    panel.style.opacity = '0.35';
-  }
+    // 原生 WAAPI 18 顶点收腰轮廓插值（无 JS rAF 逐帧阻塞）：底部先收窄成神灯瓶颈，上部先张开，再舒展铺平
+    const aimX = Math.max(18, Math.min(82, ((src.left + src.width / 2 - dst.left) / dst.width) * 100));
+    const neckBottom = dy >= -20;
+    const makeWaistPoly = (headHalf, waistHalf, waistBias) => {
+      const steps = 8;
+      const left = [];
+      const right = [];
+      for (let i = 0; i <= steps; i++) {
+        const v = i / steps;
+        const t = neckBottom ? v : (1 - v);
+        // S 型五次方过渡：上部(t=0)宽，下部(t=1)收腰
+        const s = t * t * t * (t * (t * 6 - 15) + 10);
+        const hw = headHalf + (waistHalf - headHalf) * s;
+        const cx = 50 + (aimX - 50) * waistBias * s;
+        const lx = Math.max(0, Math.min(100, cx - hw)).toFixed(2);
+        const rx = Math.max(0, Math.min(100, cx + hw)).toFixed(2);
+        const yp = (v * 100).toFixed(2);
+        left.push(`${lx}% ${yp}%`);
+        right.unshift(`${rx}% ${yp}%`);
+      }
+      return `polygon(${left.concat(right).join(',')})`;
+    };
 
-  const easeOutBackSoft = (t) => {
-    const c1 = 1.05;
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-  };
-  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const poly0 = makeWaistPoly(28, 14, 0.85);
+    const poly1 = makeWaistPoly(46, 20, 0.65); // 28% 处明显收腰花瓶轮廓
+    const poly2 = makeWaistPoly(50, 38, 0.25); // 62% 处腰线舒展开
+    const poly3 = makeWaistPoly(50, 50, 0);    // 100% 完整矩形
 
-  function tick(now) {
-    if (start === null) start = now;
-    const t = Math.min(1, (now - start) / duration);
-    let p;
-    let scaleBoost = 1;
+    const p1X = (dx * 0.54).toFixed(1);
+    const p1Y = (dy * 0.48).toFixed(1);
+    const p2X = (dx * 0.12).toFixed(1);
+    const p2Y = (dy * 0.14).toFixed(1);
 
-    if (direction === 'open') {
-      const e = easeOutBackSoft(t);
-      p = Math.max(0, 1 - e);
-      scaleBoost = e > 1 ? 1 + (e - 1) * 0.15 : 1;
-    } else {
-      p = easeInOutCubic(t);
-    }
+    const anim = panel.animate([
+      { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${(sx * 0.88).toFixed(3)}, ${(sy * 0.92).toFixed(3)})`, clipPath: poly0, opacity: 0 },
+      { transform: `translate3d(${p1X}px, ${p1Y}px, 0) scale(0.76, 0.84)`, clipPath: poly1, opacity: 0.90, offset: 0.28 },
+      { transform: `translate3d(${p2X}px, ${p2Y}px, 0) scale(0.95, 0.97)`, clipPath: poly2, opacity: 0.98, offset: 0.62 },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', clipPath: poly3, opacity: 1 }
+    ], {
+      duration: 490,
+      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      fill: 'none'
+    });
+    panel._genieAnim = anim;
+    anim.onfinish = cleanup;
+    anim.oncancel = () => { panel._genieAnim = null; };
+  } else {
+    modal.classList.add('genie-closing');
+    // 对称三关键帧柔和收拢：先轻收横向轮廓成圆润水滴，再顺滑落回原卡片/按钮，绝不变成细线
+    const midX = (dx * 0.36).toFixed(1);
+    const midY = (dy * 0.50).toFixed(1);
+    const midSx = (1 - (1 - sx) * 0.56).toFixed(3);
+    const midSy = (1 - (1 - sy) * 0.32).toFixed(3);
 
-    const moveP = Math.pow(p, 1.65);
-    const curX = dx * moveP;
-    const curY = dy * moveP;
-    const curSx = (1 + (sx - 1) * moveP) * scaleBoost;
-    const curSy = (1 + (sy - 1) * moveP) * scaleBoost;
-    // 关闭前 72% 保持完全不透明，确保“先收腰再吸入”全程清晰可见
-    const curOpacity = direction === 'open'
-      ? Math.min(1, 0.35 + t * 1.1)
-      : (t < 0.78 ? 1 : Math.max(0, 1 - (t - 0.78) / 0.22));
-
-    panel.style.transform = `translate3d(${curX.toFixed(1)}px,${curY.toFixed(1)}px,0) scale(${curSx.toFixed(4)},${curSy.toFixed(4)})`;
-    panel.style.opacity = curOpacity.toFixed(3);
-
-    if (p > 0.005) {
-      const poly = buildGeniePolygon(p, aimX, neckAtBottom);
-      panel.style.clipPath = poly;
-      panel.style.webkitClipPath = poly;
-    } else {
-      panel.style.clipPath = '';
-      panel.style.webkitClipPath = '';
-    }
-
-    if (t < 1) {
-      panel._genieRaf = requestAnimationFrame(tick);
-    } else {
+    const anim = panel.animate([
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+      { transform: `translate3d(${midX}px, ${midY}px, 0) scale(${midSx}, ${midSy})`, opacity: 0.90, offset: 0.48 },
+      { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`, opacity: 0 }
+    ], {
+      duration: 360,
+      easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+      fill: 'forwards'
+    });
+    panel._genieAnim = anim;
+    anim.onfinish = () => {
+      try { anim.cancel(); } catch (e) {}
       cleanup();
-    }
+    };
+    anim.oncancel = () => { panel._genieAnim = null; };
   }
-
-  panel._genieRaf = requestAnimationFrame(tick);
 }
 
 function closeModal(modalId) {
@@ -864,31 +850,38 @@ function closeModal(modalId) {
   modal.classList.remove('open');
 }
 
-function setAuditMode(mode) {
+function setAuditMode(mode, skipAnim = false) {
+  const modalPanel = document.querySelector('#editorModal .modal-panel');
   const fullContainer = document.getElementById('fullEditorContainer');
   const quickContainer = document.getElementById('quickCardContainer');
   const stepNav = document.getElementById('stepNavBar');
   const btnFull = document.getElementById('btnModeFull');
   const btnQuick = document.getElementById('btnModeQuick');
+  const bodyScroll = document.getElementById('modalBodyScroll');
+  if (bodyScroll) bodyScroll.scrollTo({ top: 0, behavior: 'instant' });
 
   if (mode === 'quick') {
+    modalPanel?.classList.add('is-quick-mode');
+    modalPanel?.classList.remove('is-full-mode');
     fullContainer.classList.add('hidden');
     stepNav?.classList.add('hidden');
     quickContainer.classList.remove('hidden');
     btnQuick.classList.add('active');
     btnFull.classList.remove('active');
     renderQuickCardView();
-    replayPanelAnim(quickContainer);
-    requestAnimationFrame(() => updateSegmentedGlider('.mode-switch'));
+    if (!skipAnim) replayPanelAnim(quickContainer);
+    updateSegmentedGlider('.mode-switch');
   } else {
+    modalPanel?.classList.add('is-full-mode');
+    modalPanel?.classList.remove('is-quick-mode');
     quickContainer.classList.add('hidden');
     fullContainer.classList.remove('hidden');
     stepNav?.classList.remove('hidden');
     btnFull.classList.add('active');
     btnQuick.classList.remove('active');
-    autoResizeAllTextareas();
-    replayPanelAnim(fullContainer);
-    requestAnimationFrame(() => updateSegmentedGlider('.mode-switch'));
+    autoResizeAllTextareas(document, true);
+    if (!skipAnim) replayPanelAnim(fullContainer);
+    updateSegmentedGlider('.mode-switch');
   }
 }
 
