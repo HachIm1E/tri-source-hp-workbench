@@ -20,6 +20,8 @@ let collapsedGroups = new Set();
 let currentEvidences = [];
 let currentComponents = undefined;
 let currentKpi = undefined;
+let activePaperObj = null;
+let isFullFormPopulated = false;
 let currentImageData = '';
 let debounceTimer = null;
 let draftTimer = null;
@@ -129,6 +131,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   initTheme();
   initLightboxEvents();
   initScrollSpy();
+
+document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+  bd.addEventListener('wheel', (e) => {
+    if (!e.target.closest('.modal-body')) e.preventDefault();
+  }, { passive: false });
+});
+
 
   const existing = await dbGetAllPapers();
   const defaults = typeof DEFAULT_PAPERS !== 'undefined' ? DEFAULT_PAPERS : [];
@@ -256,7 +265,7 @@ function replayPanelAnim(el) {
   el.classList.add('panel-fade-in');
 }
 
-function updateSegmentedGlider(selector) {
+function updateSegmentedGlider(selector, instant = false) {
   const container = typeof selector === 'string' ? document.querySelector(selector) : selector;
   if (!container) return;
   const activeBtn = container.querySelector('.active');
@@ -275,7 +284,7 @@ function updateSegmentedGlider(selector) {
     return;
   }
   const prevX = glider.dataset.x ? parseFloat(glider.dataset.x) : activeBtn.offsetLeft;
-  const moved = Math.abs(prevX - activeBtn.offsetLeft) > 4;
+  const moved = !instant && Math.abs(prevX - activeBtn.offsetLeft) > 4;
   glider.dataset.x = activeBtn.offsetLeft;
 
   glider.style.width = activeBtn.offsetWidth + 'px';
@@ -301,7 +310,6 @@ function switchView(v) {
   });
   updateSegmentedGlider('.view-tabs');
   renderMainContent();
-  replayPanelAnim(document.getElementById('mainContent'));
 }
 
 function debouncedRender() {
@@ -605,7 +613,7 @@ window.addEventListener('resize', () => {
   updateSegmentedGlider('.view-tabs');
   if (document.getElementById('editorModal')?.classList.contains('open')) {
     autoResizeAllTextareas();
-    updateSegmentedGlider('.mode-switch');
+    updateSegmentedGlider('.mode-switch', skipAnim);
   }
   if (document.getElementById('synthesisModal')?.classList.contains('open')) {
     updateSegmentedGlider('.synth-mode-tabs');
@@ -661,12 +669,8 @@ function openEditorToStep(id, stepId) {
   }, 80);
 }
 
-function openEditor(id, initialMode = 'quick') {
-  const modal = document.getElementById('editorModal');
+function fillEditorFields(paper) {
   const deleteBtn = document.getElementById('deleteBtn');
-  document.getElementById('draftSavedBadge')?.classList.add('hidden');
-  const paper = id ? papers.find((p) => p.id === id) : null;
-
   if (!paper) {
     document.getElementById('editId').value = '';
     document.getElementById('modalTitle').textContent = '➕ 新增文献精读卡';
@@ -713,32 +717,54 @@ function openEditor(id, initialMode = 'quick') {
     currentKpi = paper.kpi ? JSON.parse(JSON.stringify(paper.kpi)) : undefined;
     currentImageData = paper.imageData || '';
   }
-
   renderEvidenceEditorList();
   renderImagePreview();
+}
+
+function openEditor(id, initialMode = 'quick') {
+  const modal = document.getElementById('editorModal');
+  document.getElementById('draftSavedBadge')?.classList.add('hidden');
+  const paper = id ? papers.find((p) => p.id === id) : null;
+  activePaperObj = paper ? JSON.parse(JSON.stringify(paper)) : null;
+  isFullFormPopulated = false;
+
+  const targetMode = paper ? initialMode : 'full';
+  if (targetMode === 'full') {
+    fillEditorFields(paper);
+    isFullFormPopulated = true;
+  } else {
+    document.getElementById('editId').value = paper.id;
+    document.getElementById('modalTitle').textContent = `✦ ${paper.titleZh || '文献详情'}`;
+    document.getElementById('deleteBtn')?.classList.remove('hidden');
+  }
+
   const evtTarget = typeof window.event !== 'undefined' && window.event && window.event.target ? window.event.target : null;
   const originEl = (evtTarget && evtTarget.closest && (evtTarget.closest('.paper-card') || evtTarget.closest('.btn'))) ||
     (id ? document.querySelector(`.paper-card[data-paper-id="${CSS.escape(id)}"]`) : null);
   modal._originEl = originEl || null;
 
   modal.classList.add('open');
-  setAuditMode(paper ? initialMode : 'full', true);
-  const bodyScroll = document.getElementById('modalBodyScroll');
-  if (bodyScroll) bodyScroll.scrollTo({ top: 0, behavior: 'instant' });
-
-  updateSegmentedGlider('.mode-switch');
+  setAuditMode(targetMode, true);
   runGenieEffect(modal, originEl, 'open');
 }
 
 function runGenieEffect(modal, originEl, direction) {
   const panel = modal?.querySelector('.modal-panel');
   if (!panel) return;
+  if (panel._genieWatchdog) {
+    clearTimeout(panel._genieWatchdog);
+    panel._genieWatchdog = null;
+  }
   if (panel._genieAnim) {
     try { panel._genieAnim.cancel(); } catch (e) {}
     panel._genieAnim = null;
   }
 
   const cleanup = () => {
+    if (panel._genieWatchdog) {
+      clearTimeout(panel._genieWatchdog);
+      panel._genieWatchdog = null;
+    }
     panel._genieAnim = null;
     modal.classList.remove('genie-closing');
     if (direction === 'close') modal.classList.remove('open');
@@ -747,6 +773,33 @@ function runGenieEffect(modal, originEl, direction) {
   };
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobile = window.innerWidth <= 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  if (!reduced && panel.animate && isMobile) {
+    if (direction === 'open') {
+      modal.classList.remove('genie-closing');
+      const anim = panel.animate([
+        { transform: 'translate3d(0, 22px, 0) scale(0.96)', opacity: 0 },
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 }
+      ], { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
+      panel._genieAnim = anim;
+      panel._genieWatchdog = setTimeout(cleanup, 380);
+      anim.onfinish = cleanup;
+      anim.oncancel = () => { panel._genieAnim = null; };
+    } else {
+      modal.classList.add('genie-closing');
+      const anim = panel.animate([
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+        { transform: 'translate3d(0, 20px, 0) scale(0.95)', opacity: 0 }
+      ], { duration: 200, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' });
+      panel._genieAnim = anim;
+      panel._genieWatchdog = setTimeout(() => { try { anim.cancel(); } catch (e) {} cleanup(); }, 240);
+      anim.onfinish = () => { try { anim.cancel(); } catch (e) {} cleanup(); };
+      anim.oncancel = () => { panel._genieAnim = null; };
+    }
+    return;
+  }
+
   if (reduced || !panel.animate || !originEl || !document.body.contains(originEl) || !originEl.getBoundingClientRect) {
     cleanup();
     return;
@@ -768,74 +821,55 @@ function runGenieEffect(modal, originEl, direction) {
 
   if (direction === 'open') {
     modal.classList.remove('genie-closing');
-    // 原生 WAAPI 18 顶点收腰轮廓插值（无 JS rAF 逐帧阻塞）：底部先收窄成神灯瓶颈，上部先张开，再舒展铺平
-    const aimX = Math.max(18, Math.min(82, ((src.left + src.width / 2 - dst.left) / dst.width) * 100));
-    const neckBottom = dy >= -20;
-    const makeWaistPoly = (headHalf, waistHalf, waistBias) => {
-      const steps = 8;
-      const left = [];
-      const right = [];
-      for (let i = 0; i <= steps; i++) {
-        const v = i / steps;
-        const t = neckBottom ? v : (1 - v);
-        // S 型五次方过渡：上部(t=0)宽，下部(t=1)收腰
-        const s = t * t * t * (t * (t * 6 - 15) + 10);
-        const hw = headHalf + (waistHalf - headHalf) * s;
-        const cx = 50 + (aimX - 50) * waistBias * s;
-        const lx = Math.max(0, Math.min(100, cx - hw)).toFixed(2);
-        const rx = Math.max(0, Math.min(100, cx + hw)).toFixed(2);
-        const yp = (v * 100).toFixed(2);
-        left.push(`${lx}% ${yp}%`);
-        right.unshift(`${rx}% ${yp}%`);
-      }
-      return `polygon(${left.concat(right).join(',')})`;
-    };
+    try {
+      // 柔和无回弹版：卡片原位渐显 + 轻度纵向抽出再柔和横向铺满 + 490ms 零回弹缓停
+      const p1X = (dx * 0.42).toFixed(1);
+      const p1Y = (dy * 0.36).toFixed(1);
+      const p1Sx = (sx + (1 - sx) * 0.32).toFixed(3);
+      const p1Sy = (sy + (1 - sy) * 0.64).toFixed(3);
 
-    const poly0 = makeWaistPoly(28, 14, 0.85);
-    const poly1 = makeWaistPoly(46, 20, 0.65); // 28% 处明显收腰花瓶轮廓
-    const poly2 = makeWaistPoly(50, 38, 0.25); // 62% 处腰线舒展开
-    const poly3 = makeWaistPoly(50, 50, 0);    // 100% 完整矩形
+      const p2X = (dx * 0.08).toFixed(1);
+      const p2Y = (dy * 0.06).toFixed(1);
+      const p2Sx = (sx + (1 - sx) * 0.90).toFixed(3);
+      const p2Sy = (sy + (1 - sy) * 0.95).toFixed(3);
 
-    const p1X = (dx * 0.54).toFixed(1);
-    const p1Y = (dy * 0.48).toFixed(1);
-    const p2X = (dx * 0.12).toFixed(1);
-    const p2Y = (dy * 0.14).toFixed(1);
-
-    const anim = panel.animate([
-      { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${(sx * 0.88).toFixed(3)}, ${(sy * 0.92).toFixed(3)})`, clipPath: poly0, opacity: 0 },
-      { transform: `translate3d(${p1X}px, ${p1Y}px, 0) scale(0.76, 0.84)`, clipPath: poly1, opacity: 0.90, offset: 0.28 },
-      { transform: `translate3d(${p2X}px, ${p2Y}px, 0) scale(0.95, 0.97)`, clipPath: poly2, opacity: 0.98, offset: 0.62 },
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)', clipPath: poly3, opacity: 1 }
-    ], {
-      duration: 490,
-      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-      fill: 'none'
-    });
-    panel._genieAnim = anim;
-    anim.onfinish = cleanup;
-    anim.oncancel = () => { panel._genieAnim = null; };
+      const anim = panel.animate([
+        { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${(sx * 0.90).toFixed(3)}, ${(sy * 0.94).toFixed(3)})`, opacity: 0 },
+        { transform: `translate3d(${p1X}px, ${p1Y}px, 0) scale(${p1Sx}, ${p1Sy})`, opacity: 0.78, offset: 0.36 },
+        { transform: `translate3d(${p2X}px, ${p2Y}px, 0) scale(${p2Sx}, ${p2Sy})`, opacity: 0.96, offset: 0.74 },
+        { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 }
+      ], {
+        duration: 490,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'backwards'
+      });
+      panel._genieAnim = anim;
+      panel._genieWatchdog = setTimeout(cleanup, 550);
+      anim.onfinish = cleanup;
+      anim.oncancel = () => { panel._genieAnim = null; };
+    } catch (e) {
+      cleanup();
+    }
   } else {
     modal.classList.add('genie-closing');
-    // 对称三关键帧柔和收拢：先轻收横向轮廓成圆润水滴，再顺滑落回原卡片/按钮，绝不变成细线
-    const midX = (dx * 0.36).toFixed(1);
-    const midY = (dy * 0.50).toFixed(1);
-    const midSx = (1 - (1 - sx) * 0.56).toFixed(3);
-    const midSy = (1 - (1 - sy) * 0.32).toFixed(3);
+    // 利落不拖沓的 260ms 水滴收起
+    const midX = (dx * 0.34).toFixed(1);
+    const midY = (dy * 0.46).toFixed(1);
+    const midSx = (1 - (1 - sx) * 0.54).toFixed(3);
+    const midSy = (1 - (1 - sy) * 0.30).toFixed(3);
 
     const anim = panel.animate([
       { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
-      { transform: `translate3d(${midX}px, ${midY}px, 0) scale(${midSx}, ${midSy})`, opacity: 0.90, offset: 0.48 },
+      { transform: `translate3d(${midX}px, ${midY}px, 0) scale(${midSx}, ${midSy})`, opacity: 0.88, offset: 0.45 },
       { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`, opacity: 0 }
     ], {
-      duration: 360,
+      duration: 260,
       easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
       fill: 'forwards'
     });
     panel._genieAnim = anim;
-    anim.onfinish = () => {
-      try { anim.cancel(); } catch (e) {}
-      cleanup();
-    };
+    panel._genieWatchdog = setTimeout(() => { try { anim.cancel(); } catch (e) {} cleanup(); }, 300);
+    anim.onfinish = () => { try { anim.cancel(); } catch (e) {} cleanup(); };
     anim.oncancel = () => { panel._genieAnim = null; };
   }
 }
@@ -869,8 +903,7 @@ function setAuditMode(mode, skipAnim = false) {
     btnQuick.classList.add('active');
     btnFull.classList.remove('active');
     renderQuickCardView();
-    if (!skipAnim) replayPanelAnim(quickContainer);
-    updateSegmentedGlider('.mode-switch');
+    updateSegmentedGlider('.mode-switch', skipAnim);
   } else {
     modalPanel?.classList.add('is-full-mode');
     modalPanel?.classList.remove('is-quick-mode');
@@ -879,13 +912,21 @@ function setAuditMode(mode, skipAnim = false) {
     stepNav?.classList.remove('hidden');
     btnFull.classList.add('active');
     btnQuick.classList.remove('active');
+    ensureFullFormPopulated();
     autoResizeAllTextareas(document, true);
-    if (!skipAnim) replayPanelAnim(fullContainer);
-    updateSegmentedGlider('.mode-switch');
+    updateSegmentedGlider('.mode-switch', skipAnim);
+  }
+}
+
+function ensureFullFormPopulated() {
+  if (!isFullFormPopulated) {
+    fillEditorFields(activePaperObj);
+    isFullFormPopulated = true;
   }
 }
 
 function collectFormData() {
+  if (!isFullFormPopulated && activePaperObj) return JSON.parse(JSON.stringify(activePaperObj));
   syncEvidenceInputsFromDOM();
   return {
     id: document.getElementById('editId').value || 'p_' + Date.now(),
@@ -1533,7 +1574,6 @@ function generateSynthesis(mode) {
     });
   }
   out.value = text;
-  replayPanelAnim(out);
 }
 function copySynthesis() { const v = document.getElementById('synthesisOutput')?.value; if (v) copyToClipboard(v, '📋 综述素材已复制'); }
 function downloadWordDoc() {
