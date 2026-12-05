@@ -474,6 +474,21 @@ function buildPaperCardHTML(p, q, idx = 0) {
   const evBadgeText = evCount === 0 ? '🧾 待补证据' : strongCount > 0 ? `🧾 ${evCount}条证据 (${strongCount}强)` : `🧾 ${evCount}条证据`;
   const evTooltip = evCount === 0 ? '点击直达 Step 5 添加原文证据' : '点击直达 Step 5 证据卡：\n' + evList.map((e, i) => `#${i + 1} ${e.claim || ''} (${e.location || ''})`).join('\n');
   const tagsArr = (p.tags || '').split(/\s+/).filter(Boolean);
+  const visibleTags = tagsArr.slice(0, 3);
+  const extraTagCount = tagsArr.length - visibleTags.length;
+
+  const rawAuthors = String(p.authors || '').split('|')[0].trim();
+  const authorParts = rawAuthors.split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
+  const shortAuthor = authorParts.length > 1 ? `${authorParts[0].replace(/\s*[(（].*?[)）]/g, '').trim()} 等` : (rawAuthors || '');
+  const cleanJournal = String(p.journal || '').replace(/[（(][^）)]*(?:分区|Top|核验|SCI|CSCD|核心)[^）)]*[）)]/gi, '').trim();
+  const yearMatch = String(p.yearDoi || '').match(/\b(19|20)\d{2}\b/);
+  const shortYear = yearMatch ? yearMatch[0] : String(p.yearDoi || '').split('|')[0].trim();
+  const metaParts = [
+    shortAuthor ? highlightText(shortAuthor, q) : '',
+    cleanJournal ? `<strong>${highlightText(cleanJournal, q)}</strong>` : '',
+    shortYear ? highlightText(shortYear, q) : ''
+  ].filter(Boolean);
+  const fullMetaTooltip = [p.authors, p.journal, p.yearDoi].filter(Boolean).join(' · ');
 
   return `
     <div class="paper-card ${p.status === 'DONE' ? 'is-done' : ''} ${isSelected ? 'selected' : ''}" data-paper-id="${escapeHtml(p.id)}" style="animation-delay:${Math.min(idx * 42, 260)}ms;">
@@ -495,16 +510,14 @@ function buildPaperCardHTML(p, q, idx = 0) {
           <div class="title-en">${highlightText(p.titleEn || '', q)}</div>
         </div>
 
-        <div class="card-meta">${highlightText(p.authors || '', q)} · <strong>${highlightText(p.journal || '', q)}</strong> (${highlightText(p.yearDoi || '', q)})</div>
+        <div class="card-meta" title="${escapeHtml(fullMetaTooltip)}">${metaParts.join(' · ') || '暂无出处信息'}</div>
 
-        <div class="editorial-quote"><span>${highlightText(p.oneLiner || '暂无一句话定位', q)}</span></div>
-
-        <div class="card-snippets">
-          <div class="snippet-row"><strong>⚙️ 方法与组件：</strong>${highlightText(p.s3b || p.s3a || '未填写', q)}</div>
-          <div class="snippet-row"><strong>🎯 核心结论：</strong>${highlightText(p.s6 || '未填写', q)}</div>
+        <div class="editorial-quote" onclick="openEditor('${escapeHtml(p.id)}', 'quick')" style="cursor:pointer;">
+          <div class="summary-eyebrow">概要</div>
+          <span>${highlightText(p.oneLiner || '暂无概要，点击查看或补充精读笔记', q)}</span>
         </div>
 
-        <div class="card-tags">${tagsArr.map((t) => `<span class="mini-tag">${highlightText(t, q)}</span>`).join('')}</div>
+        <div class="card-tags">${visibleTags.map((t) => `<span class="mini-tag">${highlightText(t, q)}</span>`).join('')}${extraTagCount > 0 ? `<span class="mini-tag-more">+${extraTagCount}</span>` : ''}</div>
       </div>
 
       <div class="card-footer">

@@ -366,15 +366,29 @@ select.filter-select {
 .title-zh { font-family: var(--font-serif); font-size: 17.5px; font-weight: 700; color: var(--ink); line-height: 1.44; }
 .title-block:hover .title-zh { color: var(--terracotta); }
 .title-en { font-family: var(--font-serif); font-size: 13.5px; color: var(--text-muted); font-style: italic; margin-top: 3px; line-height: 1.38; }
-.card-meta { font-size: 13px; color: var(--ink-secondary); margin-bottom: 10px; }
+.card-meta {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin-bottom: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .editorial-quote {
-  padding: 10px 14px;
+  padding: 11px 14px;
   background: var(--surface-muted);
   border-radius: var(--r-md);
   border-left: 3px solid var(--terracotta);
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   color: var(--ink);
+}
+.summary-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--terracotta);
+  margin-bottom: 4px;
 }
 .editorial-quote > span {
   display: -webkit-box;
@@ -382,13 +396,13 @@ select.filter-select {
   -webkit-box-orient: vertical;
   overflow: hidden;
   padding: 0;
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--ink-secondary);
 }
-.card-snippets { font-size: 13.5px; color: var(--ink-secondary); margin-bottom: 10px; display: flex; flex-direction: column; gap: 5px; }
-.snippet-row { line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.card-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }
 .mini-tag { font-family: var(--font-sans); font-size: 12px; background: var(--surface-muted); color: var(--ink-secondary); padding: 3px 9px; border-radius: var(--r-sm); }
+.mini-tag-more { font-size: 11.5px; color: var(--text-muted); font-weight: 600; padding: 2px 4px; }
 .card-footer { border-top: 1px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
 /* 弹窗（零闪烁：无 backdrop-filter 淡入冲突，直接用柔和遮罩层 + GPU 合成动画） */
